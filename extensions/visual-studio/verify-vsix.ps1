@@ -24,7 +24,6 @@ $required = @(
     'Egehan.VisualStudio.dll',
     'Egehan.VisualStudio.pkgdef',
     'Egehan.Core.dll',
-    'System.Text.Json.dll',
     'Microsoft.Web.WebView2.Core.dll',
     'Microsoft.Web.WebView2.Wpf.dll',
     'runtimes/win-x64/native/WebView2Loader.dll',
@@ -32,6 +31,9 @@ $required = @(
     'Resources/icon.png',
     'Resources/LICENSE.txt'
 )
+
+# System.Text.Json is deliberately not on the list. Visual Studio ships it and redirects every
+# extension to its own copy, so the VSSDK packer leaves it out of the VSIX on purpose.
 
 $missing = $required | Where-Object { $entries -notcontains $_ }
 
