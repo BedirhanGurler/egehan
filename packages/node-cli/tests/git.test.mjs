@@ -205,7 +205,8 @@ test('the whole pipeline produces a chronicle for a real repository', () => {
   });
 
   // git resolves symlinks in its answer, and on macOS /var is a symlink to /private/var.
-  assert.equal(repositoryRoot, realpathSync(root));
+  // The native realpath: it also expands Windows' 8.3 short names, which git never returns.
+  assert.equal(repositoryRoot, realpathSync.native(root));
   assert.equal(report.totals.commits, 4, 'the merge commit is excluded by default');
   assert.equal(report.project.flavor, 'frontend', 'package.json makes this a node project');
   assert.ok(report.project.detectedTypes.includes('node'));

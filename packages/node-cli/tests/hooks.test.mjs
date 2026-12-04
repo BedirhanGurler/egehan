@@ -303,9 +303,11 @@ test('install writes both hooks and makes them executable', () => {
     // The directory must come from the repository being operated on, not from wherever the
     // process happens to be running. Getting this wrong once installed the hook into the tool's
     // own checkout instead of the user's.
-    // realpath, because git resolves symlinks and on macOS /var is a link to /private/var.
+    // realpath, because git resolves symlinks and on macOS /var is a link to /private/var. The
+    // native one, because on Windows the temp directory arrives as an 8.3 short name (RUNNER~1)
+    // that git answers in full, and only the native realpath expands it.
     assert.ok(
-      target.directory.startsWith(realpathSync(root)),
+      target.directory.startsWith(realpathSync.native(root)),
       `hooks resolved outside the repository: ${target.directory}`,
     );
 
