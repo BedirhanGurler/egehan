@@ -21,13 +21,14 @@ repository does not need to announce four years of history the moment you instal
 
 ## Commands
 
-| Command                             | What it does                                                       |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `Egehan: Open the Timeline`         | Opens the chronicle in an editor tab                               |
-| `Egehan: Write the Chronicle Files` | Writes `EGEHAN.md` and `egehan-chronicle.html` into the repository |
-| `Egehan: Show the Developer Pulse`  | A one-line summary of how this project was built                   |
-| `Egehan: Install the Git Hooks`     | Keeps the chronicle updating after every commit                    |
-| `Egehan: Refresh`                   | Re-reads the history now                                           |
+| Command                                 | What it does                                                       |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `Egehan: Open the Timeline`             | Opens the chronicle in an editor tab                               |
+| `Egehan: Write the Chronicle Files`     | Writes `EGEHAN.md` and `egehan-chronicle.html` into the repository |
+| `Egehan: Show the Developer Pulse`      | A one-line summary of how this project was built                   |
+| `Egehan: Install the Git Hooks`         | Keeps the chronicle updating after every commit                    |
+| `Egehan: Refresh`                       | Re-reads the history now                                           |
+| `Egehan: Change the Chronicle Language` | Auto (follow the project), Türkçe or English                       |
 
 ## Settings
 

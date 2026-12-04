@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Sets one version across all three manifests.
+ * Sets one version across every manifest.
  *
- * The release workflow refuses to publish when the npm package, the VS Code extension and the
- * NuGet project disagree with the tag. That guard exists because bumping three files by hand is
+ * The release workflow refuses to publish when the npm package, the two editor extensions and the
+ * NuGet project disagree with the tag. That guard exists because bumping five files by hand is
  * a thing people get right four times and wrong on the fifth — this script is how you avoid
  * finding out which release that was.
  *
@@ -26,13 +26,27 @@ const manifests = [
   { path: 'packages/node-cli/package.json', kind: 'json', label: 'npm (egehan)' },
   { path: 'extensions/vscode-extension/package.json', kind: 'json', label: 'VS Code extension' },
   { path: 'packages/dotnet-tool/Directory.Build.props', kind: 'props', label: 'NuGet (Egehan.Cli)' },
+  {
+    path: 'extensions/visual-studio/source.extension.vsixmanifest',
+    kind: 'vsix',
+    label: 'Visual Studio extension (manifest)',
+  },
+  { path: 'extensions/visual-studio/Ids.cs', kind: 'csharp', label: 'Visual Studio extension (code)' },
 ];
+
+const PATTERNS = {
+  json: /("version":\s*")([^"]+)(")/,
+  props: /(<Version>)([^<]+)(<\/Version>)/,
+  // The Identity element's Version, not the PackageManifest's own schema version on line 2.
+  vsix: /(<Identity\b[^>]*\bVersion=")([^"]+)(")/,
+  csharp: /(public const string Version = ")([^"]+)(")/,
+};
 
 for (const manifest of manifests) {
   const path = join(ROOT, manifest.path);
   const before = readFileSync(path, 'utf8');
 
-  const pattern = manifest.kind === 'json' ? /("version":\s*")([^"]+)(")/ : /(<Version>)([^<]+)(<\/Version>)/;
+  const pattern = PATTERNS[manifest.kind];
 
   const match = pattern.exec(before);
 
@@ -51,5 +65,5 @@ for (const manifest of manifests) {
   );
 }
 
-console.log(`\nAll three manifests are now ${version}.`);
+console.log(`\nEvery manifest is now ${version}.`);
 console.log('Next: update CHANGELOG.md, commit, then tag — see RELEASING.md.');

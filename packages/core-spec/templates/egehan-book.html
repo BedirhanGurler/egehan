@@ -193,6 +193,34 @@
         align-items: center;
       }
 
+      /* The language switch: one pill, one segment per language the file carries. */
+      .lang-switch {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+      }
+
+      .lang-switch button {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        padding: 7px 10px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--text-3);
+      }
+
+      .lang-switch button + button {
+        border-left: 1px solid var(--border);
+      }
+
+      .lang-switch button[aria-pressed='true'] {
+        background: var(--surface-3);
+        color: var(--text);
+      }
+
       button,
       select,
       input[type='search'],
@@ -870,6 +898,7 @@
           <p class="dedication" id="dedication" hidden></p>
         </div>
         <div class="tools">
+          <div class="lang-switch" id="language-switch" role="group" hidden></div>
           <button id="theme-toggle" type="button" aria-pressed="false"></button>
         </div>
       </header>
@@ -978,6 +1007,9 @@
     <script id="egehan-strings" type="application/json">
       __EGEHAN_STRINGS__
     </script>
+    <script id="egehan-alternates" type="application/json">
+      __EGEHAN_ALTERNATES__
+    </script>
 
     <script>
       'use strict';
@@ -985,7 +1017,7 @@
       /* ================================================================
          Egehan chronicle renderer.
 
-         Reads the two JSON blocks above and builds the page. No network,
+         Reads the JSON blocks above and builds the page. No network,
          no dependencies, and every repository-derived string goes through
          textContent — a commit subject is untrusted input.
          ================================================================ */
@@ -1002,14 +1034,76 @@
             return null;
           }
         };
-        return { report: read('egehan-report'), strings: read('egehan-strings') };
+        return {
+          report: read('egehan-report'),
+          strings: read('egehan-strings'),
+          alternates: read('egehan-alternates') ?? {},
+        };
       })();
 
+      /* ---------------------------------------------------------------
+         Editions. The file carries the story in the project's language,
+         plus the sentences of every other language the engine knows.
+         The facts — commits, dates, numbers — are stored once; a second
+         language only replaces the prose laid over them.
+         --------------------------------------------------------------- */
+
+      const primaryLanguage = String((data.strings ?? {}).language ?? '');
+
+      function translated(base, code, narration) {
+        const at = (list, index, fallback) =>
+          Array.isArray(list) && index < list.length ? list[index] : fallback;
+
+        return {
+          ...base,
+          config: { ...base.config, language: code },
+          authors: (base.authors ?? []).map((author, index) => ({
+            ...author,
+            displayName: at(narration.authors, index, author.displayName),
+          })),
+          chapters: (base.chapters ?? []).map((chapter, index) => ({
+            ...chapter,
+            title: at(narration.chapterTitles, index, chapter.title),
+            narrative: at(narration.chapterNarratives, index, chapter.narrative),
+          })),
+          entries: (base.entries ?? []).map((entry, index) => ({
+            ...entry,
+            narrative: at(narration.entries, index, entry.narrative),
+          })),
+          pulse: {
+            ...base.pulse,
+            narrative: narration.pulseNarrative ?? base.pulse.narrative,
+            chronotypeLabel: narration.chronotypeLabel ?? base.pulse.chronotypeLabel,
+          },
+          milestones: (base.milestones ?? []).map((milestone, index) => ({
+            ...milestone,
+            narrative: at(narration.milestoneNarratives, index, milestone.narrative),
+            label: at(narration.milestoneLabels, index, milestone.label),
+          })),
+        };
+      }
+
+      /** language code → { report, strings }, in a stable order so the switch never reshuffles. */
+      const editions = new Map();
+
+      if (data.report !== null && data.strings !== null && primaryLanguage !== '') {
+        const found = [[primaryLanguage, { report: data.report, strings: data.strings }]];
+        for (const code of Object.keys(data.alternates ?? {})) {
+          const alternate = data.alternates[code];
+          if (code === primaryLanguage || alternate === null || typeof alternate !== 'object') continue;
+          if (typeof alternate.strings !== 'object' || typeof alternate.narration !== 'object') continue;
+          if (alternate.strings === null || alternate.narration === null) continue;
+          found.push([
+            code,
+            { report: translated(data.report, code, alternate.narration), strings: alternate.strings },
+          ]);
+        }
+        found.sort((left, right) => (left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0));
+        for (const [code, edition] of found) editions.set(code, edition);
+      }
+
       const isRendered =
-        data.report !== null &&
-        data.strings !== null &&
-        Array.isArray(data.report.entries) &&
-        data.report.entries.length > 0;
+        editions.size > 0 && Array.isArray(data.report.entries) && data.report.entries.length > 0;
 
       /* ---------------------------------------------------------------
          Theme. The stored choice is a per-viewer convenience, so every
@@ -1018,6 +1112,7 @@
          --------------------------------------------------------------- */
 
       const THEME_KEY = 'egehan:theme';
+      const LANGUAGE_KEY = 'egehan:language';
 
       const storage = {
         get(key) {
@@ -1056,9 +1151,56 @@
          written at instead of being shifted into the reader's timezone.
          --------------------------------------------------------------- */
 
-      const strings = data.strings ?? {};
-      const locale = strings.locale ?? {};
-      const ui = strings.ui ?? {};
+      /* The edition on screen. Reassigned by useEdition(); everything below reads these. */
+      let currentLanguage = '';
+      let report = {};
+      let strings = {};
+      let locale = {};
+      let ui = {};
+      let categories = {};
+      let pulseStrings = {};
+      let labels = {};
+      let units = {};
+      let entriesBySha = new Map();
+      let authorsById = new Map();
+
+      function useEdition(code) {
+        const edition = editions.get(code);
+        if (edition === undefined) return false;
+
+        currentLanguage = code;
+        report = edition.report;
+        strings = edition.strings;
+        locale = strings.locale ?? {};
+        ui = strings.ui ?? {};
+        categories = strings.categories ?? {};
+        pulseStrings = strings.pulse ?? {};
+        labels = pulseStrings.labels ?? {};
+        units = strings.units ?? {};
+        entriesBySha = new Map((report.entries ?? []).map((entry) => [entry.sha, entry]));
+        authorsById = new Map((report.authors ?? []).map((author) => [author.id, author]));
+
+        // Number formatting follows the document language, so it moves with the edition.
+        document.documentElement.lang = code;
+        return true;
+      }
+
+      /**
+       * The reader's own choice, remembered against the language the file was written in.
+       *
+       * Stored as "written:chosen" rather than just "chosen": when a project — or an editor
+       * setting — changes the language the chronicle is written in, that is a newer decision than
+       * a click made on an older page, and the stale choice must not quietly override it.
+       */
+      function initialLanguage() {
+        const stored = String(storage.get(LANGUAGE_KEY) ?? '');
+        const separator = stored.indexOf(':');
+        if (separator > 0 && stored.slice(0, separator) === primaryLanguage) {
+          const chosen = stored.slice(separator + 1);
+          if (editions.has(chosen)) return chosen;
+        }
+        return primaryLanguage;
+      }
 
       const fill = (template, values) =>
         String(template ?? '').replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (match, name) =>
@@ -1388,12 +1530,6 @@
          Sections
          --------------------------------------------------------------- */
 
-      const report = data.report ?? {};
-      const categories = strings.categories ?? {};
-      const pulseStrings = strings.pulse ?? {};
-      const labels = pulseStrings.labels ?? {};
-      const units = strings.units ?? {};
-
       const categoryColor = (id) => 'var(--cat-' + String(id).replace(/[^a-z-]/g, '') + ')';
       const categoryLabel = (id) => (categories[id] ?? {}).label ?? id;
       const categoryIcon = (id) => (categories[id] ?? {}).icon ?? '•';
@@ -1433,6 +1569,36 @@
           version: report.generator.version,
         });
         $('footer-offline').textContent = ui.offlineNote ?? '';
+      }
+
+      function renderLanguageSwitch() {
+        const host = $('language-switch');
+        if (host === null) return;
+        host.replaceChildren();
+
+        if (editions.size < 2) {
+          host.hidden = true;
+          return;
+        }
+
+        host.setAttribute('aria-label', ui.languageSwitch ?? 'Language');
+
+        for (const [code, edition] of editions) {
+          const button = el('button', null, code.toUpperCase());
+          button.type = 'button';
+          button.lang = code;
+          button.title = (edition.strings.ui ?? {}).languageName ?? code;
+          button.setAttribute('aria-pressed', String(code === currentLanguage));
+          button.addEventListener('click', () => {
+            if (code === currentLanguage) return;
+            storage.set(LANGUAGE_KEY, primaryLanguage + ':' + code);
+            useEdition(code);
+            renderAll();
+          });
+          host.appendChild(button);
+        }
+
+        host.hidden = false;
       }
 
       function renderTiles() {
@@ -1638,8 +1804,6 @@
          Timeline and filters
          --------------------------------------------------------------- */
 
-      const entriesBySha = new Map((report.entries ?? []).map((entry) => [entry.sha, entry]));
-      const authorsById = new Map((report.authors ?? []).map((author) => [author.id, author]));
       const rendered = [];
 
       function renderTimeline() {
@@ -1718,6 +1882,7 @@
       }
 
       const filters = { search: '', author: '', year: '', categories: new Set() };
+      let filtersSeeded = false;
 
       function buildFilterControls() {
         const authorSelect = $('author-filter');
@@ -1726,6 +1891,7 @@
         for (const author of report.authors ?? []) {
           authorSelect.appendChild(el('option', null, author.displayName)).value = author.id;
         }
+        authorSelect.value = filters.author;
 
         const years = [
           ...new Set((report.entries ?? []).map((entry) => entry.authoredAt.slice(0, 4))),
@@ -1734,6 +1900,7 @@
         yearSelect.replaceChildren();
         yearSelect.appendChild(el('option', null, ui.filterByYear ?? '')).value = '';
         for (const year of years) yearSelect.appendChild(el('option', null, year)).value = year;
+        yearSelect.value = filters.year;
         yearSelect.hidden = years.length < 2;
 
         const chips = $('category-chips');
@@ -1741,11 +1908,17 @@
         const present = Object.keys(report.totals.byCategory ?? {}).filter(
           (id) => report.totals.byCategory[id] > 0,
         );
+        // Every category starts switched on; a later redraw — a language switch — keeps whatever
+        // the reader has since switched off.
+        if (!filtersSeeded) {
+          for (const id of present) filters.categories.add(id);
+          filtersSeeded = true;
+        }
+
         for (const id of present) {
-          filters.categories.add(id);
           const chip = el('button', 'chip');
           chip.type = 'button';
-          chip.setAttribute('aria-pressed', 'true');
+          chip.setAttribute('aria-pressed', String(filters.categories.has(id)));
           chip.style.setProperty('--chip-color', categoryColor(id));
           const dot = el('span', 'dot');
           dot.setAttribute('aria-hidden', 'true');
@@ -1763,16 +1936,19 @@
           });
           chips.appendChild(chip);
         }
+      }
 
+      /** Bound once at boot: the controls outlive a redraw, so their listeners must not stack. */
+      function bindFilterInputs() {
         $('search').addEventListener('input', (event) => {
           filters.search = event.target.value.trim();
           applyFilters();
         });
-        authorSelect.addEventListener('change', (event) => {
+        $('author-filter').addEventListener('change', (event) => {
           filters.author = event.target.value;
           applyFilters();
         });
-        yearSelect.addEventListener('change', (event) => {
+        $('year-filter').addEventListener('change', (event) => {
           filters.year = event.target.value;
           applyFilters();
         });
@@ -1844,6 +2020,10 @@
         return bytes;
       }
 
+      /* What survives a redraw: the countdown, the "open early" disclosure, and whether the
+         message is already on screen. */
+      const capsuleState = { bound: false, opened: false, tick: null, summary: null };
+
       function renderCapsule() {
         const capsule = report.capsule;
         if (capsule === null || capsule === undefined) return;
@@ -1862,8 +2042,16 @@
         }
         if (typeof capsule.hint === 'string' && capsule.hint !== '') {
           $('capsule-hint').textContent = fill(ui.capsuleHint, { hint: capsule.hint });
-          $('capsule-hint').hidden = false;
+          $('capsule-hint').hidden = capsuleState.opened;
         }
+
+        // A redraw only re-words what is already wired up.
+        if (capsuleState.bound) {
+          if (capsuleState.summary !== null) capsuleState.summary.textContent = ui.capsuleOpenEarly ?? '';
+          if (!capsuleState.opened && capsuleState.tick !== null) capsuleState.tick();
+          return;
+        }
+        capsuleState.bound = true;
 
         const unlockAt = new Date(capsule.unlockDate + 'T00:00:00');
         const form = $('capsule-form');
@@ -1900,6 +2088,8 @@
           return false;
         };
 
+        capsuleState.tick = tick;
+
         if (!tick()) {
           timer = window.setInterval(() => {
             if (tick()) stopCountdown();
@@ -1908,7 +2098,7 @@
           // The date is presentational, and saying so is the honest thing to do: anyone can change
           // their clock. Offer the form to whoever already holds the passphrase.
           const early = el('details');
-          early.appendChild(el('summary', null, ui.capsuleOpenEarly ?? ''));
+          capsuleState.summary = early.appendChild(el('summary', null, ui.capsuleOpenEarly ?? ''));
           early.appendChild(form);
           form.hidden = false;
           $('capsule-hint').after(early);
@@ -1967,6 +2157,7 @@
             // The countdown has done its job; leaving the interval running would paint the
             // remaining time back over a capsule that is already open.
             stopCountdown();
+            capsuleState.opened = true;
 
             const message = $('capsule-message');
             message.textContent = new TextDecoder().decode(plaintext);
@@ -1997,11 +2188,11 @@
         applyTheme(next);
       });
 
-      if (!isRendered) {
-        $('template-notice').hidden = false;
-      } else {
+      /** Draws the whole page for the current edition. Safe to call again after useEdition(). */
+      function renderAll() {
         document.title = fill(ui.documentTitle, { project: report.project.name });
         renderHeader();
+        renderLanguageSwitch();
         renderTiles();
         renderCharts();
         renderCategoryMix();
@@ -2011,6 +2202,14 @@
         buildFilterControls();
         applyFilters();
         renderCapsule();
+      }
+
+      if (!isRendered) {
+        $('template-notice').hidden = false;
+      } else {
+        useEdition(initialLanguage());
+        bindFilterInputs();
+        renderAll();
         $('app').hidden = false;
 
         document.addEventListener('keydown', (event) => {

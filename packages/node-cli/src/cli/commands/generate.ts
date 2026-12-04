@@ -31,7 +31,7 @@ export interface GenerateResult {
 
 export function runGenerate(options: GenerateOptions): GenerateResult {
   const rules = loadRules();
-  const { report, config, repositoryRoot } = produceReport({
+  const { report, config, repositoryRoot, translations } = produceReport({
     cwd: options.cwd,
     since: options.since,
     until: options.until,
@@ -47,6 +47,7 @@ export function runGenerate(options: GenerateOptions): GenerateResult {
     rules,
     outputDirectory: outputDir,
     format,
+    translations,
   });
 
   if (!options.quiet) {

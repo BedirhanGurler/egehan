@@ -170,12 +170,14 @@ yerelde kalır ve hiçbir şey yayınlanmaz.
 
 Etiket GitHub'a ulaşınca **Release** iş akışı kendiliğinden başlar ve şu sırayla ilerler:
 
-1. **verify** — bütün testleri koşar (253 test), biçimi denetler, üç manifestin etiketle aynı
-   sürümü söylediğini doğrular. Burada bir şey kırmızıysa **hiçbir şey yayınlanmaz.**
+1. **verify** — bütün testleri koşar, biçimi denetler, bütün manifestlerin etiketle aynı sürümü
+   söylediğini doğrular. Burada bir şey kırmızıysa **hiçbir şey yayınlanmaz.**
 2. **npm** — `egehan` paketini provenance imzasıyla yayınlar
 3. **nuget** — `Egehan.Cli` paketini gönderir
 4. **vs code marketplace** — eklentiyi yayınlar
-5. **github release** — `v0.1.0` sürümünü oluşturur, `.nupkg` ve `.vsix` dosyalarını ekler
+5. **visual studio extension** — Windows'ta `Egehan.VisualStudio.vsix` dosyasını derler ve içinde ne
+   taşıdığını denetler. **Yayınlamaz** — aşağıdaki 3.1'e bakın.
+6. **github release** — sürümü oluşturur, `.nupkg` ile iki `.vsix` dosyasını ekler
 
 Actions sekmesinden canlı izleyebilirsiniz. Bittiğinde şunları kontrol edin:
 
@@ -197,6 +199,30 @@ dotnet tool install -g Egehan.Cli
   yayından sonra aramada çıkması 10–15 dakika sürebilir, panik yok
 - **Marketplace**: eklenti sayfasında simge, README ve ekran görüntüleri yerinde mi
 - **Son kontrol**: Egehan'ın kendi deposu dışında bir projede `npx egehan` çalıştırın
+
+### 3.1 Visual Studio eklentisini elle yükleyin
+
+Visual Studio eklentisi bilerek otomatik yayınlanmıyor. Bir VSIX yalnızca Visual Studio'nun içinde
+çalıştırılabilir ve CI Visual Studio açmaz: iş akışı paketin **eksiksiz** olduğunu kanıtlayabilir,
+**çalıştığını** kanıtlayamaz. Bu yüzden önce biri bir kez kurup denemeli:
+
+1. GitHub sürüm sayfasından (veya prova çalışmasının artifact'lerinden) `Egehan.VisualStudio.vsix`
+   dosyasını indirin.
+2. Visual Studio 2022 17.10 veya sonrası kurulu bir Windows makinede dosyaya çift tıklayın, sonra
+   bir depo açın.
+3. IDE'ye bağlı beş şeyi kontrol edin:
+   - durum çubuğunun sağında `🌱 Egehan: …` girdisi görünüyor mu
+   - **Uzantılar → Egehan → Open the Timeline** sayfayı bir sekmede açıyor mu
+   - sayfadaki `TR | EN` düğmesi dili değiştiriyor mu
+   - **Chronicle Language** altında seçili dilde onay işareti var mı, değiştirince durum çubuğu
+     değişiyor mu
+   - **Araçlar → Seçenekler → Egehan** açılıyor mu
+4. Aynı dosyayı [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage)
+   adresinde, aynı `bedirhangurler` yayıncısı altında **New extension → Visual Studio** ile
+   yükleyin. Tanıtım metni `extensions/visual-studio/README.md`.
+
+Bir şey çalışmıyorsa yüklemeyin; npm, NuGet ve VS Code yayınları bundan etkilenmez, eklenti bir
+sonraki yama sürümünde düzeltilip yüklenir.
 
 ---
 
@@ -229,11 +255,14 @@ yayın, yere değdiği anda kalıcı.
 Birincisinden sonrası çok daha kısa:
 
 ```bash
-node scripts/set-version.mjs 0.2.0
+node scripts/set-version.mjs 0.3.0
 ```
 
 ```bash
-git add -A && git commit -m "chore(release): 0.2.0" && git tag -a v0.2.0 -m "v0.2.0" && git push origin main --follow-tags
+git add -A && git commit -m "chore(release): 0.3.0" && git tag -a v0.3.0 -m "v0.3.0" && git push origin main --follow-tags
 ```
+
+`set-version.mjs` beş dosyayı birden günceller: npm paketi, VS Code eklentisi, NuGet projesi ve
+Visual Studio eklentisinin hem manifesti hem kodu.
 
 Anahtarları tekrar üretmeniz gerekmez — süreleri dolana kadar.

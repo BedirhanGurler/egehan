@@ -4,6 +4,7 @@ using Egehan.Core.Detect;
 using Egehan.Core.Engine;
 using Egehan.Core.Git;
 using Egehan.Core.Model;
+using Egehan.Core.Render;
 using Egehan.Core.Spec;
 
 namespace Egehan.Core;
@@ -34,7 +35,15 @@ public sealed record ProduceOptions
     public required string Version { get; init; }
 }
 
-public sealed record ProduceResult(EgehanReport Report, EgehanConfig Config, string RepositoryRoot);
+public sealed record ProduceResult(EgehanReport Report, EgehanConfig Config, string RepositoryRoot)
+{
+    /// <summary>
+    /// The same history narrated in every other language this build carries, for the HTML
+    /// timeline's language switch. Computed on first use: a status bar refresh never needs it,
+    /// and the timeline needs it once.
+    /// </summary>
+    public Func<IReadOnlyList<ChronicleTranslation>> Translations { get; init; } = () => [];
+}
 
 public static class Pipeline
 {
@@ -54,7 +63,7 @@ public static class Pipeline
         var history = LogReader.Read(atRoot, options.Since, options.Until, rules, options.MaxCommits);
         var projectTypes = ProjectTypes.Detect(ProjectTypes.Scan(repository.Root, rules), rules);
 
-        var report = ReportBuilder.Build(new BuildReportInput
+        var input = new BuildReportInput
         {
             Commits = history.Commits,
             Project = new ProjectInfo
@@ -83,8 +92,26 @@ public static class Pipeline
             // A repository's own capsule is picked up without being asked for: the point of
             // sealing one is that it rides along with every chronicle from then on.
             Capsule = options.Capsule ?? CapsuleStorage.Load(repository.Root, rules),
-        });
+        };
 
-        return new ProduceResult(report, config, repository.Root);
+        var report = ReportBuilder.Build(input);
+        var translations = new Lazy<IReadOnlyList<ChronicleTranslation>>(() => Translate(input));
+
+        return new ProduceResult(report, config, repository.Root) { Translations = () => translations.Value };
     }
+
+    /// <summary>
+    /// Narrates one history in every language other than the one it was asked for in.
+    /// </summary>
+    /// <remarks>
+    /// Only the language changes between the runs — same commits, same tone, same privacy
+    /// settings — which is what makes the results line up sentence for sentence with the original.
+    /// </remarks>
+    public static IReadOnlyList<ChronicleTranslation> Translate(BuildReportInput input)
+        => EmbeddedAssets.AvailableLanguages()
+            .Where(language => language != input.Config.Language)
+            .Select(language => new ChronicleTranslation(
+                ReportBuilder.Build(input with { Config = input.Config with { Language = language } }),
+                NarrativeDictionary.Load(language)))
+            .ToList();
 }

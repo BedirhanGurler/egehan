@@ -15,11 +15,11 @@ namespace Egehan.Core;
 /// </remarks>
 public static class Artifacts
 {
-    private static readonly JsonSerializerOptions ReportOptions = new()
+    private static readonly JsonSerializerOptions ReportOptions = Compat.ConfigureJson(new()
     {
         WriteIndented = true,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    });
 
     /// <summary>Returns the absolute paths written, in a stable order.</summary>
     public static IReadOnlyList<string> Write(
@@ -27,7 +27,8 @@ public static class Artifacts
         NarrativeDictionary dictionary,
         EgehanRules rules,
         string outputDirectory,
-        string format)
+        string format,
+        Func<IReadOnlyList<ChronicleTranslation>>? translations = null)
     {
         var directory = Path.GetFullPath(outputDirectory);
         Directory.CreateDirectory(directory);
@@ -48,7 +49,8 @@ public static class Artifacts
         if (Wants("html"))
         {
             var path = Path.Combine(directory, rules.Output.HtmlFileName);
-            File.WriteAllText(path, HtmlRenderer.Render(report, dictionary, rules));
+            // Narrating the history again is only worth doing when the page is being written.
+            File.WriteAllText(path, HtmlRenderer.Render(report, dictionary, rules, translations?.Invoke()));
             written.Add(path);
         }
 

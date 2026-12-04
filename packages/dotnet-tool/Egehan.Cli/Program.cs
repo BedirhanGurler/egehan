@@ -103,7 +103,8 @@ generate.SetAction(parse =>
         NarrativeDictionary.Load(produced.Report.Config.Language),
         rules,
         resolved,
-        chosenFormat ?? produced.Config.Format);
+        chosenFormat ?? produced.Config.Format,
+        produced.Translations);
 
     if (parse.GetValue(quiet)) return 0;
 

@@ -204,6 +204,19 @@ test('generate --format html writes a self-contained chronicle', () => {
   rmSync(path, { force: true });
 });
 
+test('the generated timeline carries every language, so a reader can switch without regenerating', () => {
+  const out = join(root, 'out-languages');
+  cli(['generate', '--format', 'html', '--language', 'tr', '--output', out, '--quiet']);
+
+  const html = readFileSync(join(out, rules.output.htmlFileName), 'utf8');
+  const block = /id="egehan-alternates" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+  assert.ok(block !== null, 'the alternates block is missing');
+
+  const others = availableLanguages().filter((language) => language !== 'tr');
+  assert.deepEqual(Object.keys(JSON.parse(block[1])), others);
+  assert.match(html, /<html lang="tr"/);
+});
+
 test('generate --format both writes the Markdown and the HTML, but not the JSON', () => {
   cli(['generate', '--format', 'both', '--quiet']);
 

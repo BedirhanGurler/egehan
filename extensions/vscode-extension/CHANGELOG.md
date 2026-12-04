@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.2.0 — unreleased
+
+- **Egehan: Change the Chronicle Language** — pick Auto, Türkçe or English from the command
+  palette. The timeline also has its own `TR | EN` switch for a quick look in the other language.
+- Fixed: `egehan.maxCommits` was read and never applied.
+
+## 0.1.0 — 2026-11-21
 
 The first release.
 

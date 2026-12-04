@@ -75,8 +75,8 @@ public static class Timestamps
         if (offset == "Z") return 0;
 
         var sign = offset[0] == '-' ? -1 : 1;
-        var hours = int.Parse(offset.AsSpan(1, 2), CultureInfo.InvariantCulture);
-        var minutes = int.Parse(offset.AsSpan(4, 2), CultureInfo.InvariantCulture);
+        var hours = Compat.ParseInt(offset, 1, 2);
+        var minutes = Compat.ParseInt(offset, 4, 2);
         return sign * ((hours * 60) + minutes);
     }
 

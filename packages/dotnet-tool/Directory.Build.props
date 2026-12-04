@@ -44,6 +44,6 @@
     <PackageProjectUrl>https://github.com/BedirhanGurler/egehan</PackageProjectUrl>
     <RepositoryUrl>https://github.com/BedirhanGurler/egehan</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 </Project>

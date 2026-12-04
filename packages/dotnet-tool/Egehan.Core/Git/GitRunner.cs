@@ -17,7 +17,7 @@ namespace Egehan.Core.Git;
 /// a space or a quote is data rather than syntax.
 /// </remarks>
 public sealed class GitException(IReadOnlyList<string> arguments, int exitCode, string stderr)
-    : InvalidOperationException($"git {string.Join(' ', arguments)} failed (exit {exitCode}): {stderr.Trim()}")
+    : InvalidOperationException($"git {string.Join(" ", arguments)} failed (exit {exitCode}): {stderr.Trim()}")
 {
     public IReadOnlyList<string> Arguments { get; } = arguments;
     public int ExitCode { get; } = exitCode;
@@ -55,8 +55,8 @@ public sealed class GitRunner(string workingDirectory, EgehanRules rules)
             StandardErrorEncoding = new UTF8Encoding(false),
         };
 
-        foreach (var flag in Rules.Git.MandatoryFlags) info.ArgumentList.Add(flag);
-        foreach (var argument in arguments) info.ArgumentList.Add(argument);
+        foreach (var flag in Rules.Git.MandatoryFlags) Compat.AddArgument(info, flag);
+        foreach (var argument in arguments) Compat.AddArgument(info, argument);
 
         // An explicit, minimal environment for the variables that change git's output: a user
         // with a pager configured would otherwise get different results from the same repository.

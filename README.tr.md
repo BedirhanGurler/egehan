@@ -51,6 +51,10 @@ Poetik:  14 Mart gecesi saat 03:18 sularında, herkes uyurken 4 dosyada titiz bi
 **Geliştirici Nabzı.** Kodlama kronotipi (Gece Kuşu, Sabah Mimarı, …), en verimli gün ve saat, üretilen
 koda karşı iyileştirilen kod oranı ve en uzun kesintisiz commit seriniz.
 
+**Tek dosyada iki dil.** HTML zaman tüneli hikayeyi hem Türkçe hem İngilizce taşır; başlığındaki
+`TR | EN` düğmesiyle dil değişir. Olgular bir kez saklanır, yalnızca anlatım iki kez yazılır — okuyan
+dilini seçer, kimsenin dosyayı yeniden üretmesi gerekmez.
+
 **Yaşayan bir kronik.** Bir kez `egehan hook install` dersiniz; sonraki her commit hikayeyi sessizce
 günceller. VS Code ve Visual Studio'da durum çubuğu nabzı görünür tutar, dönüm noktaları kendini duyurur.
 
@@ -87,32 +91,32 @@ Açık ve koyu tema birlikte geliyor; sayfa, okuyucu aksini seçmedikçe sistem 
 Egehan fazlar hâlinde geliştiriliyor. Bu tablo her fazın dürüst durumudur; hiçbir şey testleri yazılmadan
 "bitti" olarak işaretlenmez.
 
-| Faz | Teslim                                                                             | Durum                         |
-| --- | ---------------------------------------------------------------------------------- | ----------------------------- |
-| 1   | `core-spec` — rapor şeması, motor kuralları, anlatı sözlükleri, uyum fixture'ları  | **bitti**                     |
-| 1   | `egehan` npm CLI — git okuyucu, hikaye motoru, Markdown üreteci, Geliştirici Nabzı | **bitti**                     |
-| 1   | `egehan-book.html` — tek dosyalık interaktif zaman tüneli, saf SVG, çevrimdışı     | **bitti**                     |
-| 1   | `egehan capsule` — parolayla mühürlenen, tarayıcıda Web Crypto ile açılan mesaj    | **bitti**                     |
-| 1   | `egehan hook install` — kendini güncel tutan kronik                                | **bitti**                     |
-| 2   | VS Code eklentisi — durum çubuğu, zaman tüneli paneli, dönüm noktası bildirimleri  | **bitti**                     |
-| 3   | `Egehan.Core` — .NET motoru, Node motorunun fixture'larına karşı kanıtlandı        | **bitti**                     |
-| 3   | `Egehan.Cli` — NuGet global tool (`net8.0` + `net10.0`)                            | **bitti**                     |
-| 4   | Visual Studio 2022+ eklentisi                                                      | **v1'de yok** — aşağıya bakın |
+| Faz | Teslim                                                                             | Durum                       |
+| --- | ---------------------------------------------------------------------------------- | --------------------------- |
+| 1   | `core-spec` — rapor şeması, motor kuralları, anlatı sözlükleri, uyum fixture'ları  | **bitti**                   |
+| 1   | `egehan` npm CLI — git okuyucu, hikaye motoru, Markdown üreteci, Geliştirici Nabzı | **bitti**                   |
+| 1   | `egehan-book.html` — tek dosyalık interaktif zaman tüneli, saf SVG, çevrimdışı     | **bitti**                   |
+| 1   | `egehan capsule` — parolayla mühürlenen, tarayıcıda Web Crypto ile açılan mesaj    | **bitti**                   |
+| 1   | `egehan hook install` — kendini güncel tutan kronik                                | **bitti**                   |
+| 2   | VS Code eklentisi — durum çubuğu, zaman tüneli paneli, dönüm noktası bildirimleri  | **bitti**                   |
+| 3   | `Egehan.Core` — .NET motoru, Node motorunun fixture'larına karşı kanıtlandı        | **bitti**                   |
+| 3   | `Egehan.Cli` — NuGet global tool (`net8.0` + `net10.0`)                            | **bitti**                   |
+| 4   | Visual Studio 2022+ eklentisi — aynı üç davranış, `Egehan.Core` üzerinde           | **yazıldı** — aşağıya bakın |
 
-### Neden Visual Studio eklentisi yok
+### Visual Studio eklentisi ve "yazıldı" ne demek
 
-Visual Studio'nun eklenti modeli, VS Code'unkinden tamamen ayrı bir şey: VSSDK üzerine C#, yalnızca
-Windows'ta derlenebilir, ayrı bir pazar yerine yayınlanır. Bunu göndermek, projenin bakıldığı
-makinede **doğrulanamayan** bir teslim göndermek olurdu — ve bir sürüm, kimsenin kontrol etmediği
-parçayı eklemekle iyileşmez.
+`extensions/visual-studio`, VS Code eklentisinin davranışının öteki motor üzerindeki hâli: durum
+çubuğu girdisi, belge sekmesinde zaman tüneli, dönüm noktası bildirimleri ve **Uzantılar → Egehan**
+altında aynı komutlar. `Egehan.Core`'u — motorun `netstandard2.0` derlemesini — süreç içinde yükler;
+böylece IDE'nin gösterdiği ile git kancasının yazdığı birbirinden ayrışamaz.
 
-.NET geliştiricisi çok az şey kaybediyor: `dotnet tool install -g Egehan.Cli` bütün komut yüzeyini
-veriyor, üretilen HTML zaman tüneli de Visual Studio içinde tarayıcıdaki kadar rahat açılıyor.
-Eksik olan şey IDE içindeki durum çubuğu, yani üründen çok bir konfor.
-
-Yapılmaya değer bulunursa `Egehan.Core` üzerine ince bir kabuk olacak — motor, sözleşme, kancalar ve
-kapsül zaten C#'ta ve test edilmiş durumda. Kuralları veride, motoru kütüphanede tutmanın karşılığı
-tam olarak bu.
+Tabloda bilerek **bitti** değil **yazıldı** yazıyor. Eklentinin karar veren her parçası test edildi,
+yüklediği motor da .NET Framework'ün kendisinde Node motorunun fixture'larına karşı sınanıyor. Ama bir
+VSIX yalnızca Windows'ta paketlenebilir ve yalnızca Visual Studio'nun içinde _çalıştırılabilir_; bu
+proje ise ikisi de olmayan bir makineden yürütülüyor. CI `.vsix` dosyasını derliyor ve içinde ne
+taşıdığını denetliyor; onu ilk kuran kişi, çalışırken gören ilk kişi olacak. Bu yüzden dosya her
+GitHub sürümüne ekleniyor ve Marketplace'e, bir kez açılıp denendikten sonra elle yükleniyor —
+bkz. [docs/YAYINLAMA.md](docs/YAYINLAMA.md).
 
 ## Komut sözleşmesi
 

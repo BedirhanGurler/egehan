@@ -50,6 +50,10 @@ Poetic: 14 Mart gecesi saat 03:18 sularında, herkes uyurken 4 dosyada titiz bir
 **A Developer Pulse.** Coding chronotype (night owl, early architect, …), most productive day and hour,
 the ratio of code created to code refined, and your longest unbroken commit streak.
 
+**Both languages in one file.** The HTML timeline carries the story in Turkish and in English, with a
+`TR | EN` switch in its header. The facts are stored once and only the prose is doubled, so a reader
+picks a language without anyone regenerating anything.
+
 **A living chronicle.** One `egehan hook install` and every later commit quietly updates the story. In
 VS Code and Visual Studio a status bar entry keeps the pulse visible and milestones announce themselves.
 
@@ -86,32 +90,31 @@ Light and dark both ship, and the page follows the reader's system setting unles
 Egehan is being built in phases, and this table is the honest state of each one. Nothing is listed as
 done before its tests are.
 
-| Phase | Deliverable                                                                             | Status                             |
-| ----- | --------------------------------------------------------------------------------------- | ---------------------------------- |
-| 1     | `core-spec` — report schema, engine rules, narrative dictionaries, conformance fixtures | **done**                           |
-| 1     | `egehan` npm CLI — git reader, story engine, Markdown renderer, Developer Pulse         | **done**                           |
-| 1     | `egehan-book.html` — the single-file interactive timeline, pure SVG, offline            | **done**                           |
-| 1     | `egehan capsule` — passphrase-sealed message, opened in the browser by Web Crypto       | **done**                           |
-| 1     | `egehan hook install` — the chronicle that keeps itself up to date                      | **done**                           |
-| 2     | VS Code extension — status bar, timeline panel, milestone notifications                 | **done**                           |
-| 3     | `Egehan.Core` — the .NET engine, proved against the Node engine's own fixtures          | **done**                           |
-| 3     | `Egehan.Cli` — the NuGet global tool (`net8.0` + `net10.0`)                             | **done**                           |
-| 4     | Visual Studio 2022+ extension                                                           | **not planned for v1** — see below |
+| Phase | Deliverable                                                                             | Status                |
+| ----- | --------------------------------------------------------------------------------------- | --------------------- |
+| 1     | `core-spec` — report schema, engine rules, narrative dictionaries, conformance fixtures | **done**              |
+| 1     | `egehan` npm CLI — git reader, story engine, Markdown renderer, Developer Pulse         | **done**              |
+| 1     | `egehan-book.html` — the single-file interactive timeline, pure SVG, offline            | **done**              |
+| 1     | `egehan capsule` — passphrase-sealed message, opened in the browser by Web Crypto       | **done**              |
+| 1     | `egehan hook install` — the chronicle that keeps itself up to date                      | **done**              |
+| 2     | VS Code extension — status bar, timeline panel, milestone notifications                 | **done**              |
+| 3     | `Egehan.Core` — the .NET engine, proved against the Node engine's own fixtures          | **done**              |
+| 3     | `Egehan.Cli` — the NuGet global tool (`net8.0` + `net10.0`)                             | **done**              |
+| 4     | Visual Studio 2022+ extension — the same three behaviours, on `Egehan.Core`             | **built** — see below |
 
-### Why there is no Visual Studio extension
+### The Visual Studio extension, and what "built" means
 
-Visual Studio's extension model is a different thing from VS Code's — C# against the VSSDK,
-buildable only on Windows, published to a separate marketplace. Shipping one would mean shipping
-a deliverable that cannot be verified on the machine this project is maintained from, and a
-release is not improved by adding the one piece nobody checked.
+`extensions/visual-studio` is the VS Code extension's behaviour on the other engine: a status bar
+entry, the timeline in a document tab, milestone notifications, and the same commands under
+**Extensions → Egehan**. It loads `Egehan.Core` in process — the engine's `netstandard2.0` build —
+so what the IDE shows and what the git hook writes cannot disagree.
 
-.NET developers lose very little: `dotnet tool install -g Egehan.Cli` gives them the whole command
-surface, and the generated HTML timeline opens in Visual Studio as readily as in a browser. What
-is missing is an in-IDE status bar, which is a convenience rather than the product.
-
-If it is ever worth building, it is a thin shell over `Egehan.Core` — the engine, the contract, the
-hooks and the capsule are already in C# and already tested. That is the whole point of keeping the
-rules in data and the engine in a library.
+It says **built**, not **done**, on purpose. Everything in it that makes a decision is tested, and
+the engine it loads is held to the Node engine's fixtures on .NET Framework itself. But a VSIX can
+only be packaged on Windows and only be _run_ inside Visual Studio, and this project is maintained
+from a machine that is neither. CI builds the `.vsix` and checks what it carries; the first person to
+install one is the first person to see it running. That is why it is attached to each GitHub release
+and uploaded to the Marketplace by hand, after being opened once — see [RELEASING.md](RELEASING.md).
 
 ## The command contract
 

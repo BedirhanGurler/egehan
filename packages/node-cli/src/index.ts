@@ -6,7 +6,13 @@
  * would eventually tell the user something different from the file on disk.
  */
 
-export { produceReport, NotARepositoryError, NoCommitsError, EmptyHistoryError } from './pipeline.js';
+export {
+  produceReport,
+  translateReport,
+  NotARepositoryError,
+  NoCommitsError,
+  EmptyHistoryError,
+} from './pipeline.js';
 export type { ProduceOptions, ProduceResult } from './pipeline.js';
 
 export { buildReport } from './engine/buildReport.js';
@@ -16,6 +22,7 @@ export { writeArtifacts } from './artifacts.js';
 export type { ArtifactFormat, WriteArtifactsOptions } from './artifacts.js';
 export { renderMarkdown } from './renderers/markdown.js';
 export { renderHtml, readTemplate } from './renderers/html.js';
+export type { ChronicleTranslation } from './renderers/html.js';
 
 export { loadRules } from './spec/rules.js';
 export type { EgehanRules } from './spec/rules.js';

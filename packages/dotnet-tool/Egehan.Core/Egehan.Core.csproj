@@ -7,6 +7,22 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <!--
+      netstandard2.0 rides along for one consumer: the Visual Studio extension, which runs inside
+      devenv.exe on .NET Framework and so cannot load a net8.0 assembly. Building the same source
+      for it — rather than having the extension shell out to the CLI — is ADR-013 applied to
+      Visual Studio: one engine, in process, so the editor and the git hook cannot disagree.
+    -->
+    <TargetFrameworks>$(TargetFrameworks);netstandard2.0</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <!-- Compiler-only: supplies the attributes records, init and required need on old frameworks. -->
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
     <!-- One source of truth, embedded rather than copied. See docs/ARCHITECTURE.md, ADR-001. -->
     <SpecDir>$(MSBuildThisFileDirectory)../../core-spec/</SpecDir>
   </PropertyGroup>

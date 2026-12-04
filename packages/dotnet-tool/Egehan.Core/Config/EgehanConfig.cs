@@ -109,7 +109,7 @@ public sealed record EgehanConfig
     {
         var body = new JsonObject
         {
-            ["$schema"] = "https://github.com/BedirhanGurler/egehan/schema/egehanrc.schema.json",
+            ["$schema"] = "https://raw.githubusercontent.com/BedirhanGurler/egehan/main/packages/core-spec/schema/egehanrc.schema.json",
             ["projectName"] = ProjectName,
             ["dedication"] = Dedication,
             ["language"] = Language,

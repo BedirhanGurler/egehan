@@ -84,6 +84,7 @@ test('the renderer refuses a template whose markers no longer match', () => {
     '__EGEHAN_TITLE__',
     '__EGEHAN_REPORT__',
     '__EGEHAN_STRINGS__',
+    '__EGEHAN_ALTERNATES__',
   ];
   for (const marker of counts) {
     assert.equal(template.split(marker).length - 1, 1, `${marker} must appear exactly once`);
@@ -216,4 +217,101 @@ test('a sealed capsule travels in the chronicle, and its message does not', () =
 test('a chronicle without a capsule says so explicitly', () => {
   const report = embedded(render([commit('chore: ilk')]), 'egehan-report');
   assert.equal(report.capsule, null);
+});
+
+/* ------------------------------------------------------------------ *
+ * The language switch
+ * ------------------------------------------------------------------ */
+
+const translationOf = (commits, language) => ({
+  report: buildReport({
+    commits,
+    project: {
+      name: 'demo',
+      dedication: null,
+      detectedTypes: ['node'],
+      flavor: 'frontend',
+      defaultBranch: 'main',
+      remoteHost: 'github.com',
+    },
+    config: {
+      language,
+      tone: 'poetic',
+      redactEmails: true,
+      anonymizeAuthors: false,
+      includeMergeCommits: false,
+      theme: 'auto',
+    },
+    range: { since: null, until: null, truncated: false },
+    generator: { version: '0.0.0-test', generatedAt: '2026-05-01T12:00:00+03:00' },
+    capsule: null,
+  }),
+  dictionary: loadDictionary(language),
+});
+
+test('without translations the page carries an empty alternates block', () => {
+  const html = render([commit('chore: ilk commit')]);
+  assert.deepEqual(embedded(html, 'egehan-alternates'), {});
+});
+
+test('a translation contributes its prose and its strings, and none of the facts', () => {
+  const commits = [commit('feat: bir şey ekle'), commit('fix: bir şey düzelt')];
+  const turkish = reportFrom(commits);
+  const english = translationOf(commits, 'en');
+
+  const html = renderHtml(turkish, loadDictionary('tr'), rules, [english]);
+  const alternates = embedded(html, 'egehan-alternates');
+
+  assert.deepEqual(Object.keys(alternates), ['en']);
+  assert.equal(alternates.en.strings.language, 'en');
+  assert.equal(alternates.en.strings.ui.languageName, 'English');
+
+  const narration = alternates.en.narration;
+  assert.deepEqual(
+    narration.entries,
+    english.report.entries.map((entry) => entry.narrative),
+  );
+  assert.equal(narration.pulseNarrative, english.report.pulse.narrative);
+  assert.equal(narration.chapterTitles.length, turkish.chapters.length);
+  assert.notDeepEqual(
+    narration.entries,
+    turkish.entries.map((entry) => entry.narrative),
+    'the English sentences should not be the Turkish ones',
+  );
+
+  // The sha is the cheapest witness that the commits themselves were not duplicated.
+  assert.equal(JSON.stringify(alternates).includes(turkish.entries[0].sha), false);
+});
+
+test('the main report is untouched by the translations riding along with it', () => {
+  const commits = [commit('feat: bir şey ekle')];
+  const alone = renderHtml(reportFrom(commits), loadDictionary('tr'), rules);
+  const withEnglish = renderHtml(reportFrom(commits), loadDictionary('tr'), rules, [
+    translationOf(commits, 'en'),
+  ]);
+
+  assert.deepEqual(embedded(withEnglish, 'egehan-report'), embedded(alone, 'egehan-report'));
+  assert.deepEqual(embedded(withEnglish, 'egehan-strings'), embedded(alone, 'egehan-strings'));
+});
+
+test("a translation in the chronicle's own language is ignored, not embedded twice", () => {
+  const commits = [commit('feat: bir şey ekle')];
+  const html = renderHtml(reportFrom(commits), loadDictionary('tr'), rules, [translationOf(commits, 'tr')]);
+  assert.deepEqual(embedded(html, 'egehan-alternates'), {});
+});
+
+test('a translation of a different history is refused rather than misaligned', () => {
+  const html = () =>
+    renderHtml(reportFrom([commit('feat: bir'), commit('feat: iki')]), loadDictionary('tr'), rules, [
+      translationOf([commit('feat: tek')], 'en'),
+    ]);
+  assert.throws(html, /does not describe the same history/);
+});
+
+test('a hostile subject cannot escape through a translation either', () => {
+  const commits = [commit('feat: ilk'), commit('feat: </script><img src=x onerror="alert(1)">')];
+  const html = renderHtml(reportFrom(commits), loadDictionary('tr'), rules, [translationOf(commits, 'en')]);
+
+  assert.equal(html.includes('</script><img'), false, 'the subject closed a data block');
+  assert.ok(embedded(html, 'egehan-alternates').en.narration.entries.length === 2);
 });

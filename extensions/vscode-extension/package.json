@@ -2,7 +2,7 @@
   "name": "egehan-vscode",
   "displayName": "Egehan — Living Code Chronicle",
   "description": "Turns your repository's git history into a living chronicle, in the status bar and in an interactive timeline. Offline, deterministic, no API key.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "bedirhangurler",
   "license": "MIT",
   "private": true,
@@ -67,6 +67,11 @@
         "category": "Egehan"
       },
       {
+        "command": "egehan.changeLanguage",
+        "title": "Change the Chronicle Language",
+        "category": "Egehan"
+      },
+      {
         "command": "egehan.installHooks",
         "title": "Install the Git Hooks",
         "category": "Egehan"
@@ -88,7 +93,12 @@
             "en"
           ],
           "default": "auto",
-          "markdownDescription": "Narration language. `auto` uses the language in the project's `.egehanrc.json`, which keeps everyone on the team looking at the same chronicle."
+          "markdownDescription": "Narration language. `auto` uses the language in the project's `.egehanrc.json`, which keeps everyone on the team looking at the same chronicle. **Egehan: Change the Chronicle Language** sets this from the command palette, and the timeline has its own TR / EN switch for a quick look in the other language.",
+          "enumDescriptions": [
+            "Follow the project's .egehanrc.json",
+            "Türkçe",
+            "English"
+          ]
         },
         "egehan.tone": {
           "type": "string",
@@ -139,13 +149,13 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "pretest": "npm run build",
-    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test": "node ../../scripts/run-tests.mjs",
     "package": "npx --yes @vscode/vsce package --no-dependencies"
   },
   "devDependencies": {
     "@types/vscode": "^1.94.0",
     "esbuild": "^0.24.0",
-    "egehan": "^0.1.0"
+    "egehan": "*"
   },
-  "$comment": "egehan is a devDependency, not a runtime one: esbuild inlines it into dist/extension.cjs, so the VSIX ships a single file and no node_modules. That is also why `package` passes --no-dependencies."
+  "$comment": "egehan is the workspace package, whatever its version: a pinned range would fall out of step at the first version bump and npm would quietly bundle the previously published engine instead. It is a devDependency, not a runtime one: esbuild inlines it into dist/extension.cjs, so the VSIX ships a single file and no node_modules. That is also why `package` passes --no-dependencies."
 }

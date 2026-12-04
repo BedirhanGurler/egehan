@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "validate": "node scripts/validate-dictionaries.mjs",
-    "test": "node --test \"tests/**/*.test.mjs\""
+    "test": "node ../../scripts/run-tests.mjs"
   },
   "egehan": {
     "assets": {

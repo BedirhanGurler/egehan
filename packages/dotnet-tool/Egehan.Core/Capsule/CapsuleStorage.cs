@@ -23,7 +23,7 @@ public static class CapsuleStorage
     public static string PathFor(string root, string? over, EgehanRules rules)
     {
         if (string.IsNullOrWhiteSpace(over)) return Path.Combine(root, rules.Output.CapsuleFileName);
-        return Path.IsPathRooted(over) ? over : Path.GetFullPath(Path.Combine(root, over));
+        return Path.IsPathRooted(over) ? over! : Path.GetFullPath(Path.Combine(root, over!));
     }
 
     public static void Save(string path, SealedCapsule capsule)

@@ -81,5 +81,5 @@ public static class JsonAstral
     }
 
     private static bool TryHex(string json, int at, out int value)
-        => int.TryParse(json.AsSpan(at, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
+        => Compat.TryParseHex(json, at, 4, out value);
 }

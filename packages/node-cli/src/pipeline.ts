@@ -1,13 +1,15 @@
 import { resolve } from 'node:path';
 import { detectProjectTypes, scanRepository } from './detect/projectType.js';
-import { buildReport, EmptyHistoryError } from './engine/buildReport.js';
+import { buildReport, EmptyHistoryError, type BuildReportInput } from './engine/buildReport.js';
 import { nowIso } from './engine/datetime.js';
-import type { EgehanReport, SealedCapsule } from './engine/types.js';
+import type { EgehanReport, Language, SealedCapsule } from './engine/types.js';
 import { readHistory } from './git/logReader.js';
 import { hasAnyCommit, isGitRepository, readRepositoryInfo } from './git/repository.js';
 import type { GitContext } from './git/runGit.js';
 import { loadCapsule } from './capsule/storage.js';
 import { loadConfig, mergeConfig, type EgehanConfig } from './config/config.js';
+import type { ChronicleTranslation } from './renderers/html.js';
+import { availableLanguages, loadDictionary } from './spec/dictionary.js';
 import { loadRules } from './spec/rules.js';
 import { packageVersion } from './version.js';
 
@@ -52,6 +54,12 @@ export interface ProduceResult {
   readonly report: EgehanReport;
   readonly config: EgehanConfig;
   readonly repositoryRoot: string;
+  /**
+   * The same history narrated in every other language the installed dictionaries provide, for
+   * the HTML timeline's language switch. Computed on first call and remembered: a status bar
+   * refresh never needs it, and the timeline needs it once.
+   */
+  readonly translations: () => readonly ChronicleTranslation[];
 }
 
 export function produceReport(options: ProduceOptions): ProduceResult {
@@ -79,7 +87,7 @@ export function produceReport(options: ProduceOptions): ProduceResult {
 
   const projectTypes = detectProjectTypes(scanRepository(repository.root, rules), rules);
 
-  const report = buildReport({
+  const input: BuildReportInput = {
     commits: history.commits,
     project: {
       name: config.projectName ?? repository.name,
@@ -109,9 +117,32 @@ export function produceReport(options: ProduceOptions): ProduceResult {
     // A repository's own capsule is picked up without being asked for: the point of sealing one
     // is that it rides along with every chronicle from then on.
     capsule: options.capsule ?? loadCapsule(repository.root, rules),
-  });
+  };
 
-  return { report, config, repositoryRoot: repository.root };
+  const report = buildReport(input);
+
+  let translated: readonly ChronicleTranslation[] | null = null;
+  const translations = (): readonly ChronicleTranslation[] => {
+    translated ??= translateReport(input);
+    return translated;
+  };
+
+  return { report, config, repositoryRoot: repository.root, translations };
+}
+
+/**
+ * Narrates one history in every language other than the one it was asked for in.
+ *
+ * Only the language changes between the runs — same commits, same tone, same privacy settings —
+ * which is what makes the results line up sentence for sentence with the original.
+ */
+export function translateReport(input: BuildReportInput): ChronicleTranslation[] {
+  return availableLanguages()
+    .filter((language) => language !== input.config.language)
+    .map((language) => ({
+      report: buildReport({ ...input, config: { ...input.config, language: language as Language } }),
+      dictionary: loadDictionary(language),
+    }));
 }
 
 export { EmptyHistoryError };

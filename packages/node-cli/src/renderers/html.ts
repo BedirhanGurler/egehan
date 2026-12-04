@@ -23,7 +23,33 @@ const MARKERS = {
   title: '__EGEHAN_TITLE__',
   report: '__EGEHAN_REPORT__',
   strings: '__EGEHAN_STRINGS__',
+  alternates: '__EGEHAN_ALTERNATES__',
 } as const;
+
+/**
+ * The same history narrated in another language.
+ *
+ * The page lets a reader switch language without regenerating anything, so the file carries the
+ * other languages too — but only their prose. Commits, dates and numbers are identical in every
+ * language and are stored once, in the main report; a translation contributes the sentences laid
+ * over them and nothing else, which keeps a bilingual chronicle well short of twice the size.
+ */
+export interface ChronicleTranslation {
+  readonly report: EgehanReport;
+  readonly dictionary: Dictionary;
+}
+
+/** The language-dependent fields of a report, in report order. Key order is part of the contract. */
+interface Narration {
+  readonly pulseNarrative: string;
+  readonly chronotypeLabel: string;
+  readonly authors: readonly string[];
+  readonly chapterTitles: readonly string[];
+  readonly chapterNarratives: readonly string[];
+  readonly entries: readonly string[];
+  readonly milestoneNarratives: readonly string[];
+  readonly milestoneLabels: readonly (string | null)[];
+}
 
 /** The subset of the dictionary the page needs. Sending the whole thing would ship 100 kB of unused templates. */
 interface PageStrings {
@@ -40,7 +66,12 @@ interface PageStrings {
   readonly crypto: { readonly additionalDataFormat: string };
 }
 
-export function renderHtml(report: EgehanReport, dictionary: Dictionary, rules?: EgehanRules): string {
+export function renderHtml(
+  report: EgehanReport,
+  dictionary: Dictionary,
+  rules?: EgehanRules,
+  translations: readonly ChronicleTranslation[] = [],
+): string {
   const resolvedRules = rules ?? loadRules();
   const template = readTemplate();
 
@@ -54,6 +85,7 @@ export function renderHtml(report: EgehanReport, dictionary: Dictionary, rules?:
     [MARKERS.title, escapeText(title)],
     [MARKERS.report, embedJson(reportForPage(report, resolvedRules))],
     [MARKERS.strings, embedJson(pageStrings(dictionary, resolvedRules))],
+    [MARKERS.alternates, embedJson(alternatesFor(report, translations, resolvedRules))],
   ].reduce((html, [marker, value]) => replaceOnce(html, marker as string, value as string), template);
 }
 
@@ -71,6 +103,62 @@ export function readTemplate(): string {
 function reportForPage(report: EgehanReport, rules: EgehanRules): EgehanReport {
   if (rules.output.embedGenerationTimeInArtifacts) return report;
   return { ...report, generator: { ...report.generator, generatedAt: '' } };
+}
+
+/**
+ * The other languages, keyed by code and sorted so the output never depends on the order the
+ * caller happened to build them in.
+ */
+function alternatesFor(
+  report: EgehanReport,
+  translations: readonly ChronicleTranslation[],
+  rules: EgehanRules,
+): Record<string, { strings: PageStrings; narration: Narration }> {
+  const alternates: Record<string, { strings: PageStrings; narration: Narration }> = {};
+
+  const sorted = [...translations]
+    .filter((translation) => translation.report.config.language !== report.config.language)
+    .sort((left, right) =>
+      left.report.config.language < right.report.config.language
+        ? -1
+        : left.report.config.language > right.report.config.language
+          ? 1
+          : 0,
+    );
+
+  for (const translation of sorted) {
+    const other = translation.report;
+
+    // The page pairs sentences with commits by position. A translation built from a different
+    // range or a different history would silently put one commit's sentence under another.
+    if (
+      other.entries.length !== report.entries.length ||
+      other.chapters.length !== report.chapters.length ||
+      other.milestones.length !== report.milestones.length ||
+      other.authors.length !== report.authors.length
+    ) {
+      throw new Error(
+        `The "${other.config.language}" translation does not describe the same history as the ` +
+          `"${report.config.language}" chronicle, so it cannot be embedded alongside it.`,
+      );
+    }
+
+    alternates[other.config.language] = {
+      strings: pageStrings(translation.dictionary, rules),
+      narration: {
+        pulseNarrative: other.pulse.narrative,
+        chronotypeLabel: other.pulse.chronotypeLabel,
+        authors: other.authors.map((author) => author.displayName),
+        chapterTitles: other.chapters.map((chapter) => chapter.title),
+        chapterNarratives: other.chapters.map((chapter) => chapter.narrative),
+        entries: other.entries.map((entry) => entry.narrative),
+        milestoneNarratives: other.milestones.map((milestone) => milestone.narrative),
+        milestoneLabels: other.milestones.map((milestone) => milestone.label ?? null),
+      },
+    };
+  }
+
+  return alternates;
 }
 
 function pageStrings(dictionary: Dictionary, rules: EgehanRules): PageStrings {

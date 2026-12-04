@@ -33,6 +33,11 @@ jobs:
       - name: Validate the dictionary contract
         run: npm run spec:validate
 
+      # The engine's assets are generated from core-spec, not committed, so there is nothing to
+      # compare against until a build has produced them.
+      - name: Build
+        run: npm run build
+
       - name: Check that the published assets still match core-spec
         run: npm run sync-spec -w egehan -- --check
 
@@ -103,3 +108,54 @@ jobs:
       - name: Pack the global tool
         if: matrix.tfm == 'net10.0'
         run: dotnet pack packages/dotnet-tool/Egehan.Cli/Egehan.Cli.csproj -c Release --nologo
+
+      # The Visual Studio extension loads the engine's netstandard2.0 build. Here it is held to the
+      # same fixtures on the modern runtime, which proves the compatibility layer on every
+      # platform; the job below repeats it on .NET Framework itself.
+      - name: Configure git
+        if: matrix.tfm == 'net8.0'
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
+          git config --global init.defaultBranch main
+
+      - name: Test the engine as Visual Studio loads it
+        if: matrix.tfm == 'net8.0'
+        run: dotnet test packages/dotnet-tool/Egehan.Core.Framework.Tests --nologo
+
+  visual-studio:
+    name: visual studio extension
+    # The only job that can build the VSIX — the VSSDK build tools are Windows programs — and the
+    # only one that runs the engine on .NET Framework, which is what devenv.exe runs on.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Configure git
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
+          git config --global init.defaultBranch main
+
+      - name: Test the engine on .NET Framework and on the modern runtime
+        run: dotnet test packages/dotnet-tool/Egehan.Core.Framework.Tests --nologo
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build the VSIX
+        run: msbuild extensions/visual-studio/Egehan.VisualStudio.csproj -restore -p:Configuration=Release -p:DeployExtension=false -v:m -nologo
+
+      - name: Check what the VSIX carries
+        shell: pwsh
+        run: ./extensions/visual-studio/verify-vsix.ps1 (Get-ChildItem extensions/visual-studio/bin/Release/*.vsix | Select-Object -First 1).FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-studio
+          path: extensions/visual-studio/bin/Release/*.vsix

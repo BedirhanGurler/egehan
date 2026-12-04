@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/BedirhanGurler/egehan/main/packages/core-spec/schema/egehanrc.schema.json",
+  "title": "Egehan project configuration",
+  "description": "Settings for .egehanrc.json. Everything here is a project-wide decision: two developers running Egehan on the same repository produce the same chronicle.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "projectName": {
+      "description": "The name shown at the top of the chronicle. Defaults to the repository's directory name.",
+      "type": ["string", "null"]
+    },
+    "dedication": {
+      "description": "Optional free text printed at the top of the generated files. Treat it as something the repository publishes.",
+      "type": ["string", "null"]
+    },
+    "language": {
+      "description": "The language the chronicle is written in. The HTML timeline also carries the other languages, so a reader can switch without regenerating.",
+      "type": "string",
+      "enum": ["en", "tr"],
+      "default": "en"
+    },
+    "tone": {
+      "description": "The narrative voice.",
+      "type": "string",
+      "enum": ["poetic", "minimalist", "humorous"],
+      "default": "poetic"
+    },
+    "theme": {
+      "description": "The HTML timeline's colour scheme. auto follows the reader's system.",
+      "type": "string",
+      "enum": ["auto", "light", "dark"],
+      "default": "auto"
+    },
+    "redactEmails": {
+      "description": "Keep author e-mail addresses out of the generated files.",
+      "type": "boolean",
+      "default": true
+    },
+    "anonymizeAuthors": {
+      "description": "Replace author names with Developer #1, #2, …",
+      "type": "boolean",
+      "default": false
+    },
+    "includeMergeCommits": {
+      "description": "Narrate merge commits too.",
+      "type": "boolean",
+      "default": false
+    },
+    "format": {
+      "description": "Which files to write. both is the Markdown chronicle and the HTML timeline; json is the machine-readable report.",
+      "type": "string",
+      "enum": ["md", "html", "json", "both", "all"],
+      "default": "both"
+    },
+    "output": {
+      "description": "The directory to write into, relative to the repository root.",
+      "type": "string",
+      "minLength": 1,
+      "default": "."
+    }
+  }
+}

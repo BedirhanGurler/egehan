@@ -107,7 +107,7 @@ public static class HookManager
     }
 
     /// <summary>The lefthook configuration a user should add by hand.</summary>
-    public static string LefthookSnippet() => string.Join('\n',
+    public static string LefthookSnippet() => string.Join("\n",
         "post-commit:",
         "  commands:",
         "    egehan:",
@@ -196,21 +196,5 @@ public static class HookManager
                 installed && !HookBlock.IsEmptyScript(HookBlock.WithoutBlock(content)));
         }).ToList();
 
-    private static void MakeExecutable(string path)
-    {
-        // Windows has no execute bit, and git for Windows runs hooks regardless. Guarding here
-        // rather than catching the exception keeps the platform analyser satisfied, which is the
-        // same analyser that would otherwise let a genuinely unsupported call through unnoticed.
-        if (OperatingSystem.IsWindows()) return;
-
-        try
-        {
-            var mode = File.GetUnixFileMode(path);
-            File.SetUnixFileMode(path, mode | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
-        {
-            // ignored on purpose
-        }
-    }
+    private static void MakeExecutable(string path) => Compat.MakeExecutable(path);
 }

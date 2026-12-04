@@ -43,3 +43,9 @@ packages/dotnet-tool/**/obj/
 
 # .NET paket çıktısı
 packages/dotnet-tool/nupkg/
+
+# Visual Studio extension build output
+extensions/visual-studio/bin/
+extensions/visual-studio/obj/
+# …and its icon is a real file, not the packed copy the rule above is about
+!extensions/visual-studio/Resources/icon.png

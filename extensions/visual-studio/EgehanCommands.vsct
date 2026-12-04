@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!--
+    The Egehan menu, under Extensions.
+
+    The same six actions the VS Code extension offers in its command palette, plus the language
+    choice as a submenu with a check mark — Visual Studio has no quick-pick, and a menu that shows
+    the current choice is the closest thing to one. The ids are mirrored in Ids.cs.
+  -->
+
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidEgehanPackage">
+    <Menus>
+      <Menu guid="guidEgehanCmdSet" id="EgehanMenu" priority="0x0100" type="Menu">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>Egehan</ButtonText>
+        </Strings>
+      </Menu>
+      <Menu guid="guidEgehanCmdSet" id="LanguageMenu" priority="0x0100" type="Menu">
+        <Parent guid="guidEgehanCmdSet" id="SettingsGroup" />
+        <Strings>
+          <ButtonText>Chronicle Language</ButtonText>
+        </Strings>
+      </Menu>
+    </Menus>
+
+    <Groups>
+      <Group guid="guidEgehanCmdSet" id="ChronicleGroup" priority="0x0100">
+        <Parent guid="guidEgehanCmdSet" id="EgehanMenu" />
+      </Group>
+      <Group guid="guidEgehanCmdSet" id="HooksGroup" priority="0x0200">
+        <Parent guid="guidEgehanCmdSet" id="EgehanMenu" />
+      </Group>
+      <Group guid="guidEgehanCmdSet" id="SettingsGroup" priority="0x0300">
+        <Parent guid="guidEgehanCmdSet" id="EgehanMenu" />
+      </Group>
+      <Group guid="guidEgehanCmdSet" id="LanguageGroup" priority="0x0100">
+        <Parent guid="guidEgehanCmdSet" id="LanguageMenu" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidEgehanCmdSet" id="OpenTimeline" priority="0x0100" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="ChronicleGroup" />
+        <Strings>
+          <ButtonText>Open the Timeline</ButtonText>
+          <CanonicalName>.Egehan.OpenTimeline</CanonicalName>
+          <LocCanonicalName>.Egehan.OpenTimeline</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidEgehanCmdSet" id="ShowPulse" priority="0x0110" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="ChronicleGroup" />
+        <Strings>
+          <ButtonText>Show the Developer Pulse</ButtonText>
+          <CanonicalName>.Egehan.ShowPulse</CanonicalName>
+          <LocCanonicalName>.Egehan.ShowPulse</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidEgehanCmdSet" id="WriteFiles" priority="0x0120" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="ChronicleGroup" />
+        <Strings>
+          <ButtonText>Write the Chronicle Files</ButtonText>
+          <CanonicalName>.Egehan.WriteFiles</CanonicalName>
+          <LocCanonicalName>.Egehan.WriteFiles</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidEgehanCmdSet" id="Refresh" priority="0x0130" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="ChronicleGroup" />
+        <Strings>
+          <ButtonText>Refresh</ButtonText>
+          <CanonicalName>.Egehan.Refresh</CanonicalName>
+          <LocCanonicalName>.Egehan.Refresh</LocCanonicalName>
+        </Strings>
+      </Button>
+
+      <Button guid="guidEgehanCmdSet" id="InstallHooks" priority="0x0100" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="HooksGroup" />
+        <Strings>
+          <ButtonText>Install the Git Hooks</ButtonText>
+          <CanonicalName>.Egehan.InstallHooks</CanonicalName>
+          <LocCanonicalName>.Egehan.InstallHooks</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidEgehanCmdSet" id="RemoveHooks" priority="0x0110" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="HooksGroup" />
+        <Strings>
+          <ButtonText>Remove the Git Hooks</ButtonText>
+          <CanonicalName>.Egehan.RemoveHooks</CanonicalName>
+          <LocCanonicalName>.Egehan.RemoveHooks</LocCanonicalName>
+        </Strings>
+      </Button>
+
+      <Button guid="guidEgehanCmdSet" id="LanguageAuto" priority="0x0100" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="LanguageGroup" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <Strings>
+          <ButtonText>Auto (follow .egehanrc.json)</ButtonText>
+          <CanonicalName>.Egehan.LanguageAuto</CanonicalName>
+          <LocCanonicalName>.Egehan.LanguageAuto</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidEgehanCmdSet" id="LanguageTurkish" priority="0x0110" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="LanguageGroup" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <Strings>
+          <ButtonText>Türkçe</ButtonText>
+          <CanonicalName>.Egehan.LanguageTurkish</CanonicalName>
+          <LocCanonicalName>.Egehan.LanguageTurkish</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidEgehanCmdSet" id="LanguageEnglish" priority="0x0120" type="Button">
+        <Parent guid="guidEgehanCmdSet" id="LanguageGroup" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <Strings>
+          <ButtonText>English</ButtonText>
+          <CanonicalName>.Egehan.LanguageEnglish</CanonicalName>
+          <LocCanonicalName>.Egehan.LanguageEnglish</LocCanonicalName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidEgehanPackage" value="{8f87ca56-ee08-4bf3-9915-6e9ab32a3fc7}" />
+
+    <GuidSymbol name="guidEgehanCmdSet" value="{a8d9ab0d-99fb-4767-9ce0-9e3fe8f695e1}">
+      <IDSymbol name="EgehanMenu" value="0x1000" />
+      <IDSymbol name="LanguageMenu" value="0x1001" />
+      <IDSymbol name="ChronicleGroup" value="0x1100" />
+      <IDSymbol name="HooksGroup" value="0x1101" />
+      <IDSymbol name="SettingsGroup" value="0x1102" />
+      <IDSymbol name="LanguageGroup" value="0x1103" />
+      <IDSymbol name="OpenTimeline" value="0x0100" />
+      <IDSymbol name="WriteFiles" value="0x0101" />
+      <IDSymbol name="ShowPulse" value="0x0102" />
+      <IDSymbol name="Refresh" value="0x0103" />
+      <IDSymbol name="InstallHooks" value="0x0104" />
+      <IDSymbol name="RemoveHooks" value="0x0105" />
+      <IDSymbol name="LanguageAuto" value="0x0110" />
+      <IDSymbol name="LanguageTurkish" value="0x0111" />
+      <IDSymbol name="LanguageEnglish" value="0x0112" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

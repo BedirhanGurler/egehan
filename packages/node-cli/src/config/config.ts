@@ -182,7 +182,10 @@ function oneOf(
 /** Serializes a config for `.egehanrc.json`, with a pointer to the schema for editors. */
 export function serializeConfig(config: EgehanConfig): string {
   const body = {
-    $schema: 'https://github.com/BedirhanGurler/egehan/schema/egehanrc.schema.json',
+    // A real, fetchable address: an editor that cannot load the schema it was pointed at puts
+    // a warning on the first line of every config file this command writes.
+    $schema:
+      'https://raw.githubusercontent.com/BedirhanGurler/egehan/main/packages/core-spec/schema/egehanrc.schema.json',
     projectName: config.projectName,
     dedication: config.dedication,
     language: config.language,

@@ -95,7 +95,7 @@ public static class LogReader
         var parentList = parts[2].Trim();
 
         // The body may itself contain the field separator; numstat is always the final part.
-        var body = string.Join(Field, parts[FixedFieldCount..^1]);
+        var body = string.Join(Field, parts.Skip(FixedFieldCount).Take(parts.Length - FixedFieldCount - 1));
         var numstat = parts[^1];
 
         return new NormalizedCommit
@@ -135,7 +135,7 @@ public static class LogReader
             var columns = line.Split('\t');
             if (columns.Length < 3) continue;
 
-            var path = string.Join('\t', columns[2..]).Trim();
+            var path = string.Join("\t", columns.Skip(2)).Trim();
             if (path.Length == 0) continue;
 
             files.Add(new ChangedFile(path, ParseCount(columns[0]), ParseCount(columns[1])));

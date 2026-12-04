@@ -3,7 +3,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import type { Dictionary } from './spec/dictionary.js';
 import type { EgehanRules } from './spec/rules.js';
 import type { EgehanReport } from './engine/types.js';
-import { renderHtml } from './renderers/html.js';
+import { renderHtml, type ChronicleTranslation } from './renderers/html.js';
 import { renderMarkdown } from './renderers/markdown.js';
 
 /**
@@ -22,6 +22,12 @@ export interface WriteArtifactsOptions {
   readonly rules: EgehanRules;
   readonly outputDirectory: string;
   readonly format: ArtifactFormat;
+  /**
+   * The other languages to embed in the HTML timeline, so a reader can switch without
+   * regenerating. A function rather than a list because narrating the history again is only worth
+   * doing when the HTML is actually being written.
+   */
+  readonly translations?: () => readonly ChronicleTranslation[];
 }
 
 /** Returns the absolute paths written, in a stable order. */
@@ -48,7 +54,7 @@ export function writeArtifacts(options: WriteArtifactsOptions): string[] {
 
   if (wants('html')) {
     const path = join(directory, rules.output.htmlFileName);
-    writeFileSync(path, renderHtml(report, dictionary, rules), 'utf8');
+    writeFileSync(path, renderHtml(report, dictionary, rules, options.translations?.() ?? []), 'utf8');
     written.push(path);
   }
 

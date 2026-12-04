@@ -198,7 +198,7 @@ public static class PulseCalculator
             : dictionary.Pulse.Streak.None;
 
         return string.Join(
-            ' ',
+            " ",
             headline,
             creation.Replace("{creationPercent}", percent.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal),
             streak);

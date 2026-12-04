@@ -31,7 +31,7 @@ public static class MarkdownRenderer
 
         if (!string.IsNullOrWhiteSpace(report.Project.Dedication))
         {
-            lines.Add($"> {report.Project.Dedication.Trim()}");
+            lines.Add($"> {report.Project.Dedication!.Trim()}");
             lines.Add("");
         }
 
@@ -78,7 +78,7 @@ public static class MarkdownRenderer
         }
         lines.Add($"<sub>{string.Join(" · ", footer)}</sub>");
 
-        var body = Regex.Replace(string.Join('\n', lines), @"\n{3,}", "\n\n").TrimEnd();
+        var body = Regex.Replace(string.Join("\n", lines), @"\n{3,}", "\n\n").TrimEnd();
         return body + "\n";
     }
 

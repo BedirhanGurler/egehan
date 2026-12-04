@@ -38,6 +38,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('egehan.regenerate', () => regenerate(context, assets)),
     vscode.commands.registerCommand('egehan.showPulse', () => showPulse(context, assets)),
     vscode.commands.registerCommand('egehan.refresh', () => refresh(context, assets, true)),
+    vscode.commands.registerCommand('egehan.changeLanguage', () => changeLanguage(assets)),
     vscode.commands.registerCommand('egehan.installHooks', () => manageHooks(assets, 'install')),
     vscode.commands.registerCommand('egehan.uninstallHooks', () => manageHooks(assets, 'uninstall')),
   );
@@ -148,7 +149,7 @@ async function refresh(
       const egehan = await loadEgehan(assets);
       ChroniclePanel.refreshIfOpen(
         chronicle.report.project.name,
-        egehan.renderHtml(chronicle.report, chronicle.dictionary),
+        egehan.renderHtml(chronicle.report, chronicle.dictionary, undefined, chronicle.translations()),
       );
     }
 
@@ -255,7 +256,7 @@ async function openChronicle(context: vscode.ExtensionContext, assets: string): 
   const egehan = await loadEgehan(assets);
   ChroniclePanel.show(
     chronicle.report.project.name,
-    egehan.renderHtml(chronicle.report, chronicle.dictionary),
+    egehan.renderHtml(chronicle.report, chronicle.dictionary, undefined, chronicle.translations()),
   );
 }
 
@@ -283,12 +284,63 @@ async function regenerate(context: vscode.ExtensionContext, assets: string): Pro
     rules: egehan.loadRules(),
     outputDirectory: chronicle.repositoryRoot,
     format: 'both',
+    translations: chronicle.translations,
   });
 
   output.info(`Wrote ${written.length} file(s): ${written.join(', ')}`);
   void vscode.window.showInformationMessage(
     written.map((path) => path.split(/[\\/]/).pop() ?? path).join(' · '),
   );
+}
+
+/**
+ * Picks the narration language.
+ *
+ * `auto` is offered first and named for what it does, because it is the choice that keeps a team
+ * on one chronicle. The other entries come from the dictionaries the extension ships, so a
+ * language added to core-spec appears here without this file changing.
+ */
+async function changeLanguage(assets: string): Promise<void> {
+  const egehan = await loadEgehan(assets);
+  const config = vscode.workspace.getConfiguration('egehan');
+  const current = config.get<string>('language', DEFAULT_SETTINGS.language);
+
+  interface LanguageItem extends vscode.QuickPickItem {
+    readonly value: string;
+  }
+
+  const items: LanguageItem[] = [
+    {
+      value: 'auto',
+      label: 'Auto',
+      description: '.egehanrc.json',
+      detail: 'Follow the project — everyone on the team reads the same chronicle.',
+    },
+    ...egehan.availableLanguages().map((code) => ({
+      value: code,
+      label: egehan.loadDictionary(code).ui['languageName'] ?? code,
+      description: code,
+    })),
+  ].map((item) => ({ ...item, picked: item.value === current }));
+
+  const choice = await vscode.window.showQuickPick(items, {
+    title: 'Egehan',
+    placeHolder: items.find((item) => item.value === current)?.label ?? current,
+  });
+  if (choice === undefined || choice.value === current) return;
+
+  // Written where the setting already lives, so a workspace-level choice is not shadowed by a
+  // user-level one the developer never sees take effect.
+  const inspected = config.inspect<string>('language');
+  const target =
+    inspected?.workspaceFolderValue !== undefined
+      ? vscode.ConfigurationTarget.WorkspaceFolder
+      : inspected?.workspaceValue !== undefined
+        ? vscode.ConfigurationTarget.Workspace
+        : vscode.ConfigurationTarget.Global;
+
+  // The configuration listener refreshes the status bar and the open timeline.
+  await config.update('language', choice.value, target);
 }
 
 async function manageHooks(assets: string, action: 'install' | 'uninstall'): Promise<void> {

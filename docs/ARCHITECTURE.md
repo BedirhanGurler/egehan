@@ -174,7 +174,8 @@ only the .NET 8 runtime. `RollForward=Major` keeps the `net8.0` asset working as
 ### ADR-009 — Phased delivery, Visual Studio last
 
 **Decision.** Phase 1 ships the spec, the CLI and the HTML timeline as a complete, tested product. The
-VS Code extension, the .NET tool and the VSIX follow in that order.
+VS Code extension, the .NET tool and the VSIX follow in that order. (The VSIX arrived in 0.2.0; how
+it is built without being runnable here is ADR-016.)
 
 **Why.** Porting the engine to C# before it has settled means porting a moving target twice. And the
 Visual Studio VSIX cannot be built or tested on macOS at all — the VS SDK is Windows-only — so it can
@@ -306,6 +307,69 @@ Two further portability traps surfaced while finishing the .NET side, both silen
   `JSON.stringify` wrote them literally. Both files parse to the same strings; only a byte comparison
   of the HTML would ever have noticed.
 
+### ADR-016 — The Visual Studio extension loads the engine in process, and is built where it cannot be run
+
+**Decision.** `extensions/visual-studio` is a VSSDK package that references `Egehan.Core` directly.
+To make that possible `Egehan.Core` also targets `netstandard2.0`, because Visual Studio runs
+extensions inside `devenv.exe` on .NET Framework. Everything that differs between the two worlds
+lives in `Egehan.Core/Compat`; the engine itself carries no `#if`. This supersedes the part of
+ADR-009 that left the VSIX out.
+
+**Why in process.** ADR-013, applied to the other IDE. The alternatives were spawning the CLI —
+which needs the tool installed, and a process per refresh — or the out-of-process extensibility
+model, which cannot host a browser control or place anything in the status bar. Neither gives the
+behaviour the VS Code extension has.
+
+**Why `netstandard2.0` and not a second engine.** A port to .NET Framework would be a third
+implementation of one contract. Compiling the same source against an older base library is not:
+the conformance fixtures apply to it unchanged, and a second suite
+(`Egehan.Core.Framework.Tests`) forces that build and holds it to them.
+
+**Consequence, learned from that suite before anyone saw it in a file.** The two runtimes write
+the same `double` differently. On the modern ones System.Text.Json emits the shortest form that
+round-trips, `0.72`; on .NET Framework it emits seventeen significant digits. Both parse to the
+same number, and a chronicle written from Visual Studio would still have differed byte for byte
+from one the CLI wrote — a diff on every commit, in a file whose whole promise is that it changes
+only when the history does. `Compat.ConfigureJson` corrects it, and the page fixture proves it.
+
+**Consequence.** .NET Framework has no argument list for a child process, only a command line, so
+on that target the engine quotes git's arguments itself. A mistake there turns a tag containing a
+space into two arguments, which is why the suite drives a real git with quotes, spaces and a
+trailing backslash.
+
+**What is verified, and what is not.** The project compiles on any platform against the real
+Visual Studio SDK, so every call into the IDE is type-checked on the maintainer's machine. Its
+decisions — status bar text, milestone diffing, the page's Content-Security-Policy — are in
+`Core/`, free of the IDE, and tested. CI on Windows packages the `.vsix`, checks what it carries,
+and runs the engine on .NET Framework. What none of that does is _open Visual Studio_. So the
+extension degrades rather than fails wherever it touches something it cannot check: if the status
+bar panel is not where it is expected, the entry does not appear and the menu still works; if
+WebView2 will not start, the timeline opens in the browser. And it is published by hand, after
+being installed once, rather than by the release workflow.
+
+### ADR-017 — The timeline carries every language; the reader chooses
+
+**Decision.** `egehan-chronicle.html` embeds the report in the project's language and, for every
+other dictionary, only the fields that language changes — entry, chapter, pulse and milestone
+prose, author display names — plus that language's interface strings. The page overlays them on
+the one report when the reader switches.
+
+**Why.** The language a project writes its chronicle in is a decision about a committed file, and
+ADR-002 is why it lives in `.egehanrc.json` rather than on anyone's machine. But the person
+_reading_ a published chronicle did not make that decision, and "regenerate it with `--language`"
+is not something a reader can do. Embedding the other language answers that without weakening the
+first rule: the file is still the same on every machine.
+
+**Why only the prose.** A second full report would double the file for the sake of data that is
+identical in every language. The narration is aligned by position — the nth sentence belongs to
+the nth entry — so the renderer refuses a translation whose history has a different shape rather
+than risk putting one commit's sentence under another.
+
+**Consequence.** `EGEHAN.md` stays in one language: Markdown cannot switch, and two interleaved
+languages would be a worse document than either. The reader's choice is stored against the
+language the file was written in, so a project that later changes its language is not overridden
+by a click made on an older page.
+
 ## 3. Determinism, precisely
 
 Narration must be reproducible across runtimes, so the rules leave nothing to interpretation:
@@ -349,6 +413,9 @@ Written down so they stay visible rather than becoming surprises:
   one place it was meant to be read. Mitigated by a test that seals with `node:crypto` and opens
   through the Web Crypto API using the template's exact call sequence, and verified once by hand in
   a real browser.
-- **The VSIX going stale.** It is the only deliverable that cannot be verified on the maintainer's
-  machine. If it becomes unmaintainable, the honest move is to mark it unmaintained rather than ship
-  something broken.
+- **The VSIX being wrong in a way no test sees.** It is the only deliverable that cannot be run on
+  the maintainer's machine (ADR-016). Mitigated by type-checking it everywhere, testing everything
+  in it that decides something, inspecting the package in CI, degrading instead of failing at the
+  two points that depend on the IDE's internals — and by not publishing it automatically. If it
+  becomes unmaintainable, the honest move is to mark it unmaintained rather than ship something
+  broken.

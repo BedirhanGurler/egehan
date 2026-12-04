@@ -109,7 +109,7 @@ public static class ConventionalCommits
         if (tokens.Count == 0) return "unknown";
 
         var words = new HashSet<string>(tokens, StringComparer.Ordinal);
-        var joined = string.Join(' ', tokens);
+        var joined = string.Join(" ", tokens);
 
         foreach (var group in spec.KeywordFallbackOrder)
         {
@@ -152,7 +152,7 @@ public static class ConventionalCommits
         }
         if (text.Length > spec.MaxLength)
         {
-            text = string.Concat(text.AsSpan(0, spec.MaxLength - spec.Ellipsis.Length).TrimEnd(), spec.Ellipsis);
+            text = Compat.TruncateWith(text, spec.MaxLength - spec.Ellipsis.Length, spec.Ellipsis);
         }
         if (spec.CapitalizeFirstLetter && text.Length > 0)
         {

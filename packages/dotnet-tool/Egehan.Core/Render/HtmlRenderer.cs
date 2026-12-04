@@ -15,6 +15,17 @@ namespace Egehan.Core.Render;
 /// point — presentation lives in one file both engines share, so they produce the same chronicle
 /// instead of each assembling markup that would drift apart (docs/ARCHITECTURE.md, ADR-011).
 /// </remarks>
+/// <summary>
+/// The same history narrated in another language.
+/// </summary>
+/// <remarks>
+/// The page lets a reader switch language without regenerating anything, so the file carries the
+/// other languages too — but only their prose. Commits, dates and numbers are identical in every
+/// language and are stored once, in the main report; a translation contributes the sentences laid
+/// over them and nothing else, which keeps a bilingual chronicle well short of twice the size.
+/// </remarks>
+public sealed record ChronicleTranslation(EgehanReport Report, NarrativeDictionary Dictionary);
+
 public static class HtmlRenderer
 {
     // Built at runtime rather than written as "\u2028": C# treats those two code points as
@@ -27,6 +38,7 @@ public static class HtmlRenderer
     private const string TitleMarker = "__EGEHAN_TITLE__";
     private const string ReportMarker = "__EGEHAN_REPORT__";
     private const string StringsMarker = "__EGEHAN_STRINGS__";
+    private const string AlternatesMarker = "__EGEHAN_ALTERNATES__";
 
     /// <summary>
     /// Compact, non-ASCII left alone, nulls kept.
@@ -36,7 +48,7 @@ public static class HtmlRenderer
     /// byte for byte: the relaxed encoder stops Turkish characters becoming <c>ğ</c>, and
     /// keeping nulls stops a field quietly disappearing from one engine's output.
     /// </remarks>
-    private static readonly JsonSerializerOptions EmbedOptions = new()
+    private static readonly JsonSerializerOptions EmbedOptions = Compat.ConfigureJson(new()
     {
         // camelCase for the records that carry no explicit name — the dictionary types reuse the
         // shapes the loader reads, and those came from camelCase JSON. An explicit
@@ -45,9 +57,13 @@ public static class HtmlRenderer
         WriteIndented = false,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-    };
+    });
 
-    public static string Render(EgehanReport report, NarrativeDictionary dictionary, EgehanRules rules)
+    public static string Render(
+        EgehanReport report,
+        NarrativeDictionary dictionary,
+        EgehanRules rules,
+        IReadOnlyList<ChronicleTranslation>? translations = null)
     {
         var template = EmbeddedAssets.ReadTemplate();
 
@@ -61,6 +77,7 @@ public static class HtmlRenderer
         html = ReplaceOnce(html, TitleMarker, EscapeText(title));
         html = ReplaceOnce(html, ReportMarker, EmbedJson(ReportForPage(report, rules)));
         html = ReplaceOnce(html, StringsMarker, EmbedJson(PageStrings(dictionary, rules)));
+        html = ReplaceOnce(html, AlternatesMarker, EmbedJson(AlternatesFor(report, translations ?? [], rules)));
 
         return html;
     }
@@ -108,6 +125,77 @@ public static class HtmlRenderer
     private sealed record CryptoPayload
     {
         [JsonPropertyName("additionalDataFormat")] public required string AdditionalDataFormat { get; init; }
+    }
+
+    private sealed record AlternatePayload
+    {
+        [JsonPropertyName("strings")] public required PageStringsPayload Strings { get; init; }
+        [JsonPropertyName("narration")] public required NarrationPayload Narration { get; init; }
+    }
+
+    /// <summary>The language-dependent fields of a report, in report order. Property order is part of the contract.</summary>
+    private sealed record NarrationPayload
+    {
+        [JsonPropertyName("pulseNarrative")] public required string PulseNarrative { get; init; }
+        [JsonPropertyName("chronotypeLabel")] public required string ChronotypeLabel { get; init; }
+        [JsonPropertyName("authors")] public required IReadOnlyList<string> Authors { get; init; }
+        [JsonPropertyName("chapterTitles")] public required IReadOnlyList<string> ChapterTitles { get; init; }
+        [JsonPropertyName("chapterNarratives")] public required IReadOnlyList<string> ChapterNarratives { get; init; }
+        [JsonPropertyName("entries")] public required IReadOnlyList<string> Entries { get; init; }
+        [JsonPropertyName("milestoneNarratives")] public required IReadOnlyList<string> MilestoneNarratives { get; init; }
+        [JsonPropertyName("milestoneLabels")] public required IReadOnlyList<string?> MilestoneLabels { get; init; }
+    }
+
+    /// <summary>
+    /// The other languages, keyed by code and sorted so the output never depends on the order the
+    /// caller happened to build them in.
+    /// </summary>
+    private static Dictionary<string, AlternatePayload> AlternatesFor(
+        EgehanReport report,
+        IReadOnlyList<ChronicleTranslation> translations,
+        EgehanRules rules)
+    {
+        var alternates = new Dictionary<string, AlternatePayload>(StringComparer.Ordinal);
+
+        var sorted = translations
+            .Where(translation => translation.Report.Config.Language != report.Config.Language)
+            .OrderBy(translation => translation.Report.Config.Language, StringComparer.Ordinal);
+
+        foreach (var translation in sorted)
+        {
+            var other = translation.Report;
+
+            // The page pairs sentences with commits by position. A translation built from a
+            // different range or a different history would silently put one commit's sentence
+            // under another.
+            if (other.Entries.Count != report.Entries.Count
+                || other.Chapters.Count != report.Chapters.Count
+                || other.Milestones.Count != report.Milestones.Count
+                || other.Authors.Count != report.Authors.Count)
+            {
+                throw new InvalidOperationException(
+                    $"The \"{other.Config.Language}\" translation does not describe the same history as the "
+                    + $"\"{report.Config.Language}\" chronicle, so it cannot be embedded alongside it.");
+            }
+
+            alternates[other.Config.Language] = new AlternatePayload
+            {
+                Strings = PageStrings(translation.Dictionary, rules),
+                Narration = new NarrationPayload
+                {
+                    PulseNarrative = other.Pulse.Narrative,
+                    ChronotypeLabel = other.Pulse.ChronotypeLabel,
+                    Authors = other.Authors.Select(author => author.DisplayName).ToList(),
+                    ChapterTitles = other.Chapters.Select(chapter => chapter.Title).ToList(),
+                    ChapterNarratives = other.Chapters.Select(chapter => chapter.Narrative).ToList(),
+                    Entries = other.Entries.Select(entry => entry.Narrative).ToList(),
+                    MilestoneNarratives = other.Milestones.Select(milestone => milestone.Narrative).ToList(),
+                    MilestoneLabels = other.Milestones.Select(milestone => (string?)milestone.Label).ToList(),
+                },
+            };
+        }
+
+        return alternates;
     }
 
     private static PageStringsPayload PageStrings(NarrativeDictionary dictionary, EgehanRules rules) => new()

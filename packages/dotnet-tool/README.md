@@ -1,7 +1,7 @@
 # Egehan for .NET
 
 The .NET half of a contract shared with the Node implementation. `Egehan.Core` is the story
-engine; `Egehan.Cli` will be the `dotnet tool` that wraps it.
+engine; `Egehan.Cli` is the `dotnet tool` that wraps it.
 
 ## Why two engines at all
 
@@ -35,7 +35,18 @@ dotnet test packages/dotnet-tool/Egehan.sln -p:TargetFrameworks=net8.0 -f net8.0
 | `Model/`             | The C# mirror of the report schema                                       |
 | `Spec/`              | The embedded contract: rules, dictionaries, template, and their loaders  |
 | `Engine/`            | Timestamps, commit parsing, classification, narration, pulse, milestones |
+| `Compat/`            | Where the modern runtimes and .NET Framework are told apart              |
 | `Egehan.Core.Tests/` | The conformance suite, and the tests that prove it can fail              |
+
+`Egehan.Core` also builds for `netstandard2.0`, for one consumer: the Visual Studio extension, which
+runs on .NET Framework. `Compat/` is the only place that tells the two worlds apart, and
+`Egehan.Core.Framework.Tests` holds that build to the same fixtures:
+
+```bash
+dotnet test packages/dotnet-tool/Egehan.Core.Framework.Tests
+```
+
+On Windows it runs twice — on the modern runtime and on .NET Framework itself.
 
 Nothing in `Engine/` may hard-code a threshold. Every number comes from `spec/rules.json`, which
 is embedded straight out of `packages/core-spec` — the same bytes the Node engine reads.

@@ -54,8 +54,9 @@ jobs:
       - run: npm run fixtures:generate -w egehan -- --check
       - run: npm run format:check
       - run: dotnet test packages/dotnet-tool/Egehan.sln --nologo
+      - run: dotnet test packages/dotnet-tool/Egehan.Core.Framework.Tests --nologo
 
-      # Three packages, one version. A tag that disagrees with any manifest means somebody
+      # Four artifacts, one version. A tag that disagrees with any manifest means somebody
       # forgot to bump something, and finding that out after publishing is too late.
       - name: Check the versions agree with the tag
         id: version
@@ -70,9 +71,10 @@ jobs:
           NPM=$(node -p "require('./packages/node-cli/package.json').version")
           VSCODE=$(node -p "require('./extensions/vscode-extension/package.json').version")
           NUGET=$(grep -o '<Version>[^<]*</Version>' packages/dotnet-tool/Directory.Build.props | sed 's/<[^>]*>//g')
+          VSIX=$(grep -o '<Identity[^>]*Version="[^"]*"' extensions/visual-studio/source.extension.vsixmanifest | sed 's/.*Version="\([^"]*\)"/\1/')
 
-          echo "tag=$VERSION npm=$NPM vscode=$VSCODE nuget=$NUGET"
-          for name in NPM VSCODE NUGET; do
+          echo "tag=$VERSION npm=$NPM vscode=$VSCODE nuget=$NUGET visualstudio=$VSIX"
+          for name in NPM VSCODE NUGET VSIX; do
             eval "value=\$$name"
             if [ "$value" != "$VERSION" ]; then
               echo "::error::$name is $value but the release is $VERSION"
@@ -192,9 +194,53 @@ jobs:
             echo "### VS Code — published ${{ needs.verify.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  visual-studio:
+    name: visual studio extension
+    needs: verify
+    # The VSSDK build tools are Windows programs, so this is the one job that cannot run on Linux.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Configure git for the integration tests
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
+          git config --global init.defaultBranch main
+
+      # The suite `verify` ran, repeated on .NET Framework — the runtime the extension lives on.
+      - name: Test the engine on .NET Framework
+        run: dotnet test packages/dotnet-tool/Egehan.Core.Framework.Tests --nologo
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build the VSIX
+        run: msbuild extensions/visual-studio/Egehan.VisualStudio.csproj -restore -p:Configuration=Release -p:DeployExtension=false -v:m -nologo
+
+      - name: Check what the VSIX carries
+        shell: pwsh
+        run: ./extensions/visual-studio/verify-vsix.ps1 (Get-ChildItem extensions/visual-studio/bin/Release/*.vsix | Select-Object -First 1).FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-studio
+          path: extensions/visual-studio/bin/Release/*.vsix
+
+      # Published by hand, on purpose: see RELEASING.md. The file is attached to the GitHub
+      # release below, and uploading it to the Visual Studio Marketplace is one drag and drop —
+      # after it has been installed and opened once on a real Visual Studio.
+      - name: Summary
+        shell: pwsh
+        run: '"### Visual Studio — built Egehan.VisualStudio.vsix ${{ needs.verify.outputs.version }} (upload to the Marketplace by hand)" >> $env:GITHUB_STEP_SUMMARY'
+
   github-release:
     name: github release
-    needs: [verify, npm, nuget, vscode]
+    needs: [verify, npm, nuget, vscode, visual-studio]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -213,4 +259,5 @@ jobs:
             --title "Egehan ${{ needs.verify.outputs.version }}" \
             --generate-notes \
             artifacts/nuget/*.nupkg \
-            artifacts/vsix/*.vsix
+            artifacts/vsix/*.vsix \
+            artifacts/visual-studio/*.vsix

@@ -29,6 +29,10 @@ public sealed record SealInput(
     string? Hint,
     string CreatedAt);
 
+#if !NETSTANDARD2_0
+// Sealing and opening need AES-GCM, which .NET Standard 2.0 does not have. The one netstandard2.0
+// consumer — the Visual Studio extension — only ever carries an already-sealed capsule into the
+// page, where the browser opens it; it never seals or opens one itself.
 public static class TimeCapsule
 {
     private static readonly Regex DatePattern = new(@"^\d{4}-\d{2}-\d{2}$", RegexOptions.CultureInvariant);
@@ -160,3 +164,4 @@ public static class TimeCapsule
     private static string? EmptyToNull(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
+#endif

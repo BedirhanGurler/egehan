@@ -89,12 +89,7 @@ public sealed class RenderingTests
 
     /// <summary>Rebuilds the report the fixture generator produced, with its fixed generator values.</summary>
     internal static EgehanReport BuildFixtureReport(JsonObject input, string language, string tone)
-    {
-        var method = typeof(ConformanceTests)
-            .GetMethod("BuildFrom", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
-
-        return (EgehanReport)method.Invoke(null, [input, language, tone])!;
-    }
+        => FixtureReports.Build(input, language, tone);
 }
 
 /// <summary>
@@ -118,10 +113,17 @@ public sealed class HtmlRenderingTests
         var input = Fixtures.Read(Path.Combine(directory, "input.json")).AsObject();
         var report = RenderingTests.BuildFixtureReport(input, "tr", "poetic");
 
+        // With the other language embedded, exactly as the fixture generator renders it: the
+        // language switch is part of the page, so it is part of what the engines must agree on.
+        var english = new Egehan.Core.Render.ChronicleTranslation(
+            RenderingTests.BuildFixtureReport(input, "en", "poetic"),
+            Egehan.Core.Spec.NarrativeDictionary.Load("en"));
+
         var actual = Egehan.Core.Render.HtmlRenderer.Render(
             report,
             Egehan.Core.Spec.NarrativeDictionary.Load("tr"),
-            Egehan.Core.Spec.EgehanRules.Load());
+            Egehan.Core.Spec.EgehanRules.Load(),
+            [english]);
         var expected = File.ReadAllText(expectedPath);
 
         // The one value the two engines are supposed to disagree about, normalised away — and

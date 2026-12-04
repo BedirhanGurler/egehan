@@ -1,0 +1,114 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Egehan for Visual Studio — an SDK-style VSIX project (officially supported from
+    Microsoft.VSSDK.BuildTools 18.5).
+
+    Two things about this file are deliberate.
+
+    It compiles everywhere, but only packages on Windows. The VSSDK build tools — the .vsct
+    compiler, the pkgdef generator, the VSIX packer — are Windows programs, so they are referenced
+    only there. On macOS and Linux `dotnet build` still type-checks every line against the real
+    Visual Studio SDK, which is what a contributor without Windows can verify; the .vsix itself
+    comes from CI (docs/ARCHITECTURE.md, ADR-016).
+
+    And the engine is a project reference, not a package. Egehan.Core multi-targets, and a
+    net472 project picks its netstandard2.0 build — the same source the CLI ships, compiled for
+    the runtime devenv.exe runs on.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>Egehan.VisualStudio</RootNamespace>
+    <AssemblyName>Egehan.VisualStudio</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+
+    <!--
+      VSTHRD010 wants every member of a Package-derived class called from the UI thread. Here
+      each entry point switches to it itself — the debounce timer and the file watchers call in
+      from the thread pool by design — so the rule's assumption does not hold for this class.
+    -->
+    <NoWarn>$(NoWarn);VSTHRD010</NoWarn>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <Authors>Bedirhan Gurler</Authors>
+    <Company>Bedirhan Gurler</Company>
+    <Product>Egehan</Product>
+
+    <EgehanBuildsVsix Condition="'$(OS)' == 'Windows_NT'">true</EgehanBuildsVsix>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EgehanBuildsVsix)' == 'true'">
+    <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+    <VsixDeployOnDebug>true</VsixDeployOnDebug>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <UseCodebase>true</UseCodebase>
+    <TargetVsixContainerName>Egehan.VisualStudio.vsix</TargetVsixContainerName>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EgehanBuildsVsix)' == 'true'">
+    <ProjectCapability Include="CreateVsixContainer" />
+
+    <VSCTCompile Include="EgehanCommands.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+    </VSCTCompile>
+
+    <None Include="source.extension.vsixmanifest">
+      <SubType>Designer</SubType>
+    </None>
+
+    <Content Include="Resources\LICENSE.txt">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="Resources\icon.png">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+
+    <!--
+      WebView2's native loader, one per architecture Visual Studio runs on. The managed assembly
+      looks for it under runtimes/<rid>/native beside itself; the VSIX packer only carries what it
+      is told to, so it is told.
+    -->
+    <Content Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll">
+      <Link>runtimes\win-x64\native\WebView2Loader.dll</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+      <VSIXSubPath>runtimes\win-x64\native</VSIXSubPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-arm64\native\WebView2Loader.dll">
+      <Link>runtimes\win-arm64\native\WebView2Loader.dll</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+      <VSIXSubPath>runtimes\win-arm64\native</VSIXSubPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\packages\dotnet-tool\Egehan.Core\Egehan.Core.csproj" />
+
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.10.40171" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" GeneratePathProperty="true" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(EgehanBuildsVsix)' == 'true'">
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.5.40034">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

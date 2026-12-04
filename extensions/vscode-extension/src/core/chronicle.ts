@@ -1,4 +1,4 @@
-import type { EgehanConfig, EgehanReport, Dictionary, SealedCapsule } from 'egehan';
+import type { ChronicleTranslation, EgehanConfig, EgehanReport, Dictionary, SealedCapsule } from 'egehan';
 import type { EgehanSettings } from './settings.js';
 import { overridesFrom } from './settings.js';
 
@@ -14,14 +14,21 @@ import { overridesFrom } from './settings.js';
  */
 
 export interface EgehanApi {
-  produceReport: (options: { cwd: string; overrides?: Record<string, unknown> }) => {
+  produceReport: (options: { cwd: string; overrides?: Record<string, unknown>; maxCommits?: number }) => {
     report: EgehanReport;
     config: EgehanConfig;
     repositoryRoot: string;
+    translations: () => readonly ChronicleTranslation[];
   };
-  renderHtml: (report: EgehanReport, dictionary: Dictionary) => string;
+  renderHtml: (
+    report: EgehanReport,
+    dictionary: Dictionary,
+    rules?: undefined,
+    translations?: readonly ChronicleTranslation[],
+  ) => string;
   renderMarkdown: (report: EgehanReport, dictionary: Dictionary) => string;
   loadDictionary: (language: string) => Dictionary;
+  availableLanguages: () => string[];
   setAssetRoot: (directory: string) => void;
   resolveHookTarget: (context: { cwd: string; rules: unknown }, root: string) => unknown;
   loadRules: () => unknown;
@@ -50,6 +57,8 @@ export interface Chronicle {
   readonly dictionary: Dictionary;
   readonly repositoryRoot: string;
   readonly capsule: SealedCapsule | null;
+  /** The other languages, for the timeline's own language switch. Narrated on first use. */
+  readonly translations: () => readonly ChronicleTranslation[];
 }
 
 export async function buildChronicle(
@@ -58,9 +67,11 @@ export async function buildChronicle(
   settings: EgehanSettings,
 ): Promise<Chronicle> {
   const egehan = await loadEgehan(assetsDirectory);
-  const { report, repositoryRoot } = egehan.produceReport({
+  const { report, repositoryRoot, translations } = egehan.produceReport({
     cwd,
     overrides: overridesFrom(settings),
+    // The engine clamps this to its own ceiling, so a large number here can only ever lower it.
+    maxCommits: settings.maxCommits,
   });
 
   return {
@@ -68,5 +79,6 @@ export async function buildChronicle(
     dictionary: egehan.loadDictionary(report.config.language),
     repositoryRoot,
     capsule: report.capsule,
+    translations,
   };
 }

@@ -25,9 +25,7 @@ public static class Privacy
 {
     public static string HashEmail(string email, EgehanRules rules)
     {
-        var digest = Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())))
-            .ToLowerInvariant();
+        var digest = Compat.Sha256Hex(email.Trim().ToLowerInvariant());
 
         return digest[..rules.Privacy.EmailHashPrefixLength];
     }
@@ -165,7 +163,7 @@ public static class Privacy
     }
 
     private static string Slug(string value)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant()[..12];
+        => Compat.Sha256Hex(value)[..12];
 
     /// <summary>
     /// Removes e-mail addresses from free text.

@@ -624,6 +624,8 @@
     "filterByCategory": "By category",
     "filterByAuthor": "By developer",
     "filterByYear": "By year",
+    "languageName": "English",
+    "languageSwitch": "Language",
     "themeToggle": "Toggle theme",
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",

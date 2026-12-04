@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The engine, tested the way Visual Studio loads it.
+
+    The Visual Studio extension runs inside devenv.exe on .NET Framework, so it uses the engine's
+    netstandard2.0 build — the same source, compiled against a much older base library, with the
+    gaps filled in by Egehan.Core/Compat. That build has its own ways of going wrong: a polyfill
+    that behaves slightly differently, or a runtime that writes the same number another way. None
+    of that is visible to the main suite, which runs the modern build.
+
+    So this project forces the netstandard2.0 asset and holds it to the same fixtures. On every
+    platform it runs on the modern runtime, which proves the compatibility layer; on Windows it
+    also runs on .NET Framework itself, which is the only place the runtime differences show.
+
+    It is deliberately not part of Egehan.sln: the solution is tested once per modern framework,
+    and this project has frameworks of its own.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net8.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT' Or '$(EgehanNetFx)' == 'true'">net8.0;net472</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Egehan.Core.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1861;CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The whole point: whatever this project targets, it gets the netstandard2.0 engine. -->
+    <ProjectReference Include="../Egehan.Core/Egehan.Core.csproj" SetTargetFramework="TargetFramework=netstandard2.0" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+
+    <Compile Include="../Egehan.Core.Tests/Fixtures.cs" Link="Shared/Fixtures.cs" />
+    <Compile Include="../Egehan.Core.Tests/FixtureReports.cs" Link="Shared/FixtureReports.cs" />
+
+    <!--
+      The Visual Studio extension's own logic — everything in it that does not touch the IDE.
+      It lives beside the extension and is compiled here as well, because this is the only place
+      it can be run: the extension itself needs Visual Studio, and these files were kept free of
+      it precisely so that they would not.
+    -->
+    <Compile Include="../../../extensions/visual-studio/Core/*.cs" Link="VisualStudio/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -98,9 +98,21 @@ for (const fixture of fixtures) {
     // fails the person fixing it needs a diff, not a mismatched digest.
     const artifacts = [[path, serialized]];
     if (language === 'tr' && tone === 'poetic') {
+      // With the other language embedded, exactly as `egehan generate` writes it: the language
+      // switch is part of the page, so it is part of what the two engines must agree on.
+      const english = buildReport({
+        commits: input.commits,
+        project: report.project,
+        config: { ...report.config, language: 'en' },
+        range: { since: null, until: null, truncated: false },
+        generator: { version: VERSION, generatedAt: GENERATED_AT },
+        capsule: null,
+      });
       artifacts.push([
         join(FIXTURES, fixture, `expected.${language}.${tone}.html`),
-        renderHtml(report, loadDictionary(language)),
+        renderHtml(report, loadDictionary(language), undefined, [
+          { report: english, dictionary: loadDictionary('en') },
+        ]),
       ]);
     }
 
