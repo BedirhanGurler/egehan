@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-05
 
 - **Egehan: Change the Chronicle Language** — pick Auto, Türkçe or English from the command
   palette. The timeline also has its own `TR | EN` switch for a quick look in the other language.
