@@ -321,7 +321,10 @@ test('install writes both hooks and makes them executable', () => {
     for (const hook of MANAGED_HOOKS) {
       const path = join(target.directory, hook);
       assert.ok(existsSync(path));
-      assert.ok((statSync(path).mode & 0o111) !== 0, `${hook} is not executable`);
+      // Windows has no execute bit — stat reports none, and git for Windows runs hooks anyway.
+      if (process.platform !== 'win32') {
+        assert.ok((statSync(path).mode & 0o111) !== 0, `${hook} is not executable`);
+      }
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
