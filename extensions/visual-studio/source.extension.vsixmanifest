@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="Egehan.VisualStudio.6d6b353e-8800-40e6-83ff-6d2dd1df47e2" Version="0.2.0" Language="en-US" Publisher="Bedirhan Gurler" />
+    <Identity Id="Egehan.VisualStudio.6d6b353e-8800-40e6-83ff-6d2dd1df47e2" Version="0.2.0" Language="en-US" Publisher="Bedirhan Gürler" />
     <DisplayName>Egehan — Living Code Chronicle</DisplayName>
     <Description xml:space="preserve">Turns your repository's git history into a living chronicle, in the status bar and in an interactive timeline. Offline, deterministic, no API key.</Description>
     <MoreInfo>https://github.com/BedirhanGurler/egehan</MoreInfo>

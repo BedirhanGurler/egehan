@@ -311,6 +311,18 @@ public sealed class VisualStudioExtensionTests
     }
 
     [Fact]
+    public void The_manifest_names_the_publisher_exactly_as_the_marketplace_does()
+    {
+        // The Marketplace refuses an upload whose author differs from the publisher's display
+        // name by a single character — and "Gurler" for "Gürler" is exactly the difference an
+        // ASCII habit produces.
+        XNamespace ns = "http://schemas.microsoft.com/developer/vsx-schema/2011";
+        var manifest = XDocument.Load(Path.Combine(ExtensionDirectory(), "source.extension.vsixmanifest"));
+
+        Assert.Equal("Bedirhan Gürler", manifest.Descendants(ns + "Identity").Single().Attribute("Publisher")!.Value);
+    }
+
+    [Fact]
     public void The_manifest_ships_the_files_it_points_at()
     {
         var directory = ExtensionDirectory();
