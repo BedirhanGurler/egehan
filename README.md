@@ -22,6 +22,18 @@ Egehan reads that history and writes the story down — as a Markdown chronicle 
 interactive single-file HTML timeline you can open anywhere. It runs entirely on your machine with **no
 LLM, no API key and no network access**, and the same commit always produces the same sentence.
 
+## Install
+
+| Where you work                | How to get it                                                                                                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **VS Code**                   | [Egehan on the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=bedirhangurler.egehan-vscode), or search for "Egehan" in the Extensions panel                           |
+| **Visual Studio 2022 / 2026** | [Egehan on the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bedirhangurler.EgehanVisualStudio), or **Extensions → Manage Extensions** and search for "Egehan" |
+| **Any terminal, with Node**   | `npx egehan` — [npm](https://www.npmjs.com/package/egehan)                                                                                                                                      |
+| **Any terminal, with .NET**   | `dotnet tool install -g Egehan.Cli` — [NuGet](https://www.nuget.org/packages/Egehan.Cli)                                                                                                        |
+
+In the editors, the project's age and commit count appear in the status bar; clicking it opens the
+timeline.
+
 ## Why no AI
 
 A keepsake should still work in ten years, on a plane, in a repository nobody is allowed to upload

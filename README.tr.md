@@ -22,6 +22,18 @@ Egehan bu geçmişi okur ve hikayeyi yazar: commit'leyebileceğiniz bir Markdown
 açılabilen, tek dosyalık interaktif bir HTML zaman tüneli. Tamamen sizin makinenizde çalışır — **yapay
 zeka yok, API anahtarı yok, ağ erişimi yok** — ve aynı commit her zaman aynı cümleyi üretir.
 
+## Kurulum
+
+| Nerede çalışıyorsunuz               | Nasıl kurulur                                                                                                                                                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **VS Code**                         | [VS Code Marketplace'te Egehan](https://marketplace.visualstudio.com/items?itemName=bedirhangurler.egehan-vscode), ya da Extensions panelinde "Egehan" diye aratın                                 |
+| **Visual Studio 2022 / 2026**       | [Visual Studio Marketplace'te Egehan](https://marketplace.visualstudio.com/items?itemName=bedirhangurler.EgehanVisualStudio), ya da **Extensions → Manage Extensions** içinde "Egehan" diye aratın |
+| **Herhangi bir terminal, Node ile** | `npx egehan` — [npm](https://www.npmjs.com/package/egehan)                                                                                                                                         |
+| **Herhangi bir terminal, .NET ile** | `dotnet tool install -g Egehan.Cli` — [NuGet](https://www.nuget.org/packages/Egehan.Cli)                                                                                                           |
+
+Editörlerde projenin yaşı ve commit sayısı durum çubuğunda görünür; üzerine tıklayınca zaman tüneli
+açılır.
+
 ## Neden yapay zeka yok
 
 Bir hatıra on yıl sonra da, uçakta da, hiçbir yere yüklenmesine izin verilmeyen bir depoda da çalışmalı.
